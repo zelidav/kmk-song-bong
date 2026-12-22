@@ -4,7 +4,7 @@ One site at **kmk.cannacrypted.com** (GitHub Pages, see `CNAME`), three surfaces
 
 | Path | Who | What |
 | --- | --- | --- |
-| `/` | Public | Test landing page: age gate, pitch, first drop, waitlist |
+| `/` | Public | Test landing page: pitch, first drop, waitlist |
 | `/progress/` | Partner key or team key | Shared checklist. Anyone with a key ticks items; each tick records who and when |
 | `/internal/` | Team key only | Launch tracker, the agreement draft, and the switch that releases the draft to the partner view |
 
@@ -56,7 +56,7 @@ gcloud run services update kmk-song-bong --project jbd-glass --region us-east1 -
 
 ## What's on it
 
-- 21+ age gate (session only).
+- No age gate (removed Dec 22, 2026). The waitlist form still asks people to confirm they are 21 or older.
 - Song Bong pitch, how it works (scan, scratch, unlock).
 - The first drop: pipe $49.99, 10" Skeeter-style beaker $149.99, membership $49.99 a year.
 - Waitlist form.
@@ -73,7 +73,6 @@ Events, all with `campaign: song-bong-kmk`:
 
 | Event | When |
 | --- | --- |
-| `age_gate_view` / `age_gate_pass` / `age_gate_fail` | Age gate shown, passed, declined |
 | `cta_hero` / `cta_how` | Hero buttons |
 | `section_view` (`section`: how, pieces, list) | Section 40% in view, once each |
 | `waitlist_start` | First focus in the form |

@@ -17,19 +17,6 @@
 </head>
 <body>
 
-<div class="gate on-light" id="gate" role="dialog" aria-modal="true" aria-labelledby="gate-h">
-  <div class="box">
-    <img src="assets/jb-logo.svg" alt="Jerome Baker" width="200" height="190">
-    <h1 id="gate-h">Are you 21 or older?</h1>
-    <p>This page is for adults 21 and over.</p>
-    <div class="cta">
-      <button class="btn btn-red" id="gate-yes" type="button">Yes, I'm 21+</button>
-      <button class="btn" id="gate-no" type="button">No</button>
-    </div>
-    <p class="no" id="gate-msg">Sorry. You need to be 21 or older to view this page.</p>
-  </div>
-</div>
-
 <header class="topbar pad on-light">
   <img class="logo" src="assets/jb-logo.svg" alt="Jerome Baker" width="96" height="91">
   <span class="x" aria-hidden="true">×</span>
@@ -145,21 +132,6 @@
     s.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID;
     document.head.appendChild(s);
   }
-
-  /* ---- age gate ---- */
-  var gate = document.getElementById('gate');
-  var ok = false;
-  try { ok = sessionStorage.getItem('sb-21') === '1'; } catch (e) {}
-  if (ok) gate.hidden = true; else track('age_gate_view');
-  document.getElementById('gate-yes').addEventListener('click', function () {
-    try { sessionStorage.setItem('sb-21', '1'); } catch (e) {}
-    gate.hidden = true;
-    track('age_gate_pass');
-  });
-  document.getElementById('gate-no').addEventListener('click', function () {
-    document.getElementById('gate-msg').style.display = 'block';
-    track('age_gate_fail');
-  });
 
   /* ---- clicks and section views ---- */
   document.querySelectorAll('[data-track]').forEach(function (el) {

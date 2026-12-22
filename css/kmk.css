@@ -97,18 +97,6 @@ input[type=text]:focus,input[type=email]:focus,input[type=password]:focus,select
 .site-foot a{color:var(--white)}
 .site-foot a:hover{color:var(--yellow)}
 
-/* age gate: plain, static, conventional */
-.gate{position:fixed;inset:0;z-index:50;background:var(--white);display:grid;place-items:center;padding:24px}
-.gate[hidden]{display:none}
-.gate .box{max-width:440px;text-align:center}
-.gate img{width:200px;margin:0 auto 32px}
-.gate h1{font-family:var(--display);font-weight:900;font-size:32px;line-height:1.05;color:var(--blue);margin:0 0 16px}
-.gate p{margin:0}
-.gate .cta{justify-content:center;margin-top:24px}
-.gate .btn{box-shadow:none;border:3px solid var(--ink)}
-.gate .btn-red{border-color:var(--red)}
-.gate .btn:hover{transform:none}
-.gate .no{display:none;color:var(--red);font-weight:800;margin-top:24px}
 
 /* ---------- the two working pages: /progress and /internal ---------- */
 body.app{background:var(--gray)}

@@ -16,19 +16,6 @@
 </head>
 <body>
 
-<div class="gate on-light" id="gate" role="dialog" aria-modal="true" aria-labelledby="gate-h">
-  <div class="box">
-    <img src="../../assets/jb-logo.svg" alt="Jerome Baker" width="200" height="190">
-    <h1 id="gate-h">Are you 21 or older?</h1>
-    <p>This page is for adults 21 and over.</p>
-    <div class="cta">
-      <button class="btn btn-red" id="gate-yes" type="button">Yes, I'm 21+</button>
-      <button class="btn" id="gate-no" type="button">No</button>
-    </div>
-    <p class="no" id="gate-msg">Sorry. You need to be 21 or older to view this page.</p>
-  </div>
-</div>
-
 <header class="topbar pad on-light">
   <a href="../../"><img class="logo" src="../../assets/jb-logo.svg" alt="Jerome Baker" width="96" height="91"></a>
   <span class="x" aria-hidden="true">×</span>
@@ -59,19 +46,5 @@
 </footer>
 
 <script src="../../js/pv.js"></script>
-<script>
-(function () {
-  var gate = document.getElementById('gate'), ok = false;
-  try { ok = sessionStorage.getItem('sb-21') === '1'; } catch (e) {}
-  if (ok) { gate.hidden = true; return; }
-  document.getElementById('gate-yes').addEventListener('click', function () {
-    try { sessionStorage.setItem('sb-21', '1'); } catch (e) {}
-    gate.hidden = true;
-  });
-  document.getElementById('gate-no').addEventListener('click', function () {
-    document.getElementById('gate-msg').style.display = 'block';
-  });
-})();
-</script>
 </body>
 </html>
