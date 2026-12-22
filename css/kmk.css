@@ -218,3 +218,11 @@ body.app{background:var(--gray)}
   .items textarea.t{margin:0}
   .tracker tfoot tr{border-bottom:0}
 }
+
+/* mockups on the partner page */
+.mocks{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px}
+.mock{margin:0}
+.mock-img{display:block;border:4px solid var(--ink);background:var(--ink);box-shadow:8px 8px 0 var(--ink)}
+.mock-img img{display:block;width:100%;height:auto}
+.mock figcaption{margin-top:16px;display:grid;gap:4px;font-size:15px;line-height:1.4}
+.mock figcaption b{font-family:var(--display);font-weight:900;font-size:18px}

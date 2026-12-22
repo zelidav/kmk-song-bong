@@ -69,6 +69,10 @@ class GcsStore:
             return None, 0
         return json.loads(blob.download_as_text()), blob.generation
 
+    def raw(self, name):
+        blob = self.bucket.get_blob(name)
+        return None if blob is None else blob.download_as_bytes()
+
     def put(self, name, data, gen):
         from google.api_core.exceptions import PreconditionFailed
         try:
@@ -84,6 +88,10 @@ class LocalStore:
 
     def __init__(self, folder):
         self.folder = folder
+
+    def raw(self, name):
+        path = os.path.join(self.folder, name)
+        return open(path, "rb").read() if os.path.exists(path) else None
 
     def get(self, name):
         path = os.path.join(self.folder, name)
@@ -408,7 +416,23 @@ def check():
 
 
 def shared_view(doc, r):
-    return jsonify(ok=True, role=r, doc=doc, agreement_released=released())
+    mocks, _ = store.get("mockups.json")
+    return jsonify(ok=True, role=r, doc=doc, agreement_released=released(), mockups=(mocks or {}).get("items", []))
+
+
+@app.route("/mockup/<name>")
+def mockup(name):
+    """A mockup image, for either key. Only files named in mockups.json are served."""
+    r, no = gate("partner", "team")
+    if no:
+        return no
+    listed, _ = store.get("mockups.json")
+    if not re.fullmatch(r"[a-z0-9-]{1,80}\.jpg", name) or name not in [m.get("file") for m in (listed or {}).get("items", [])]:
+        return ("", 404)
+    data = store.raw("mockup-" + name)
+    if data is None:
+        return ("", 404)
+    return app.response_class(data, mimetype="image/jpeg")
 
 
 @app.route("/shared")

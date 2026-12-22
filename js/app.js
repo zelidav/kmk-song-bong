@@ -176,11 +176,37 @@
       }))
     ]);
   }
+  /* Mockup images come from the service with the key, never from the public site.
+     Each is fetched once and kept as a blob URL so the 8-second refresh does not reload it. */
+  var shots = {};
+  function shot(file) {
+    if (!shots[file]) {
+      shots[file] = fetch(API + '/mockup/' + encodeURIComponent(file), { headers: { 'X-Key': key }, cache: 'no-store' })
+        .then(function (r) { if (!r.ok) throw new Error('no image'); return r.blob(); })
+        .then(function (b) { return URL.createObjectURL(b); });
+      shots[file].catch(function () { delete shots[file]; });
+    }
+    return shots[file];
+  }
+  function mockupsPanel(items) {
+    if (!items.length) return h('span', {});
+    return h('section', { class: 'panel wide' }, [
+      h('div', { class: 'panel-h' }, [h('h2', { text: 'Mockups' }), h('span', { class: 'count', text: items.length + (items.length === 1 ? ' concept' : ' concepts') })]),
+      h('p', { class: 'hint', text: 'Concepts, not final art. The code on each piece is real: scan it with a phone.' }),
+      h('div', { class: 'mocks' }, items.map(function (m) {
+        var img = h('img', { alt: m.alt || m.title, width: '1800', height: '2250' });
+        var link = h('a', { target: '_blank', rel: 'noopener', class: 'mock-img' }, [img]);
+        shot(m.file).then(function (u) { img.src = u; link.href = u; }, function () { link.textContent = 'This image did not load. Refresh the page.'; });
+        return h('figure', { class: 'mock' }, [link, h('figcaption', {}, [h('b', { text: m.title }), h('span', { text: m.note || '' })])]);
+      }))
+    ]);
+  }
+
   function sharedView() {
     var d = data.doc;
     return h('div', {}, [
       h('div', { class: 'grid' }, d.lists.map(function (l) { return listPanel(l, '/shared', false); })),
-      tablePanel(d.drop), logPanel(d.log)
+      mockupsPanel(data.mockups || []), tablePanel(d.drop), logPanel(d.log)
     ]);
   }
 
