@@ -271,3 +271,12 @@ body.app{background:var(--gray)}
 .cobra-link img{width:48px;height:auto;rotate:-6deg}
 .cobra-link:hover{color:var(--yellow)}
 @media (max-width:860px){.bubble{align-self:center}.hostess img{max-width:280px}.buy:nth-child(n){rotate:0deg}.reel{flex-basis:100%}}
+
+/* the band's own lettering in the header, and the boxed / unboxed grid */
+.topbar .partner-mark{height:48px;width:auto;flex:none}
+.unbox{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;margin-bottom:40px}
+.unbox figure{margin:0;background:var(--white);border:4px solid var(--ink);box-shadow:8px 8px 0 var(--ink);padding:8px 8px 0}
+.unbox figure:nth-child(odd){rotate:-1deg}.unbox figure:nth-child(even){rotate:1deg}
+.unbox img{display:block;width:100%;height:auto}
+.unbox figcaption{padding:8px 0;color:var(--ink);font-family:var(--mono);font-weight:700;font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+@media (max-width:860px){.unbox{grid-template-columns:1fr}.unbox figure:nth-child(n){rotate:0deg}.topbar .partner-mark{height:40px}}
