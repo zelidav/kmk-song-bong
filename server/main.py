@@ -1,0 +1,413 @@
+"""
+Song Bong partner site: gated data service.
+
+The static shell (GitHub Pages, public repo) carries no checklist, tracker or
+agreement data. Everything gated lives as JSON in a GCS bucket and is served
+here, behind one of two keys:
+
+  PARTNER_KEY  Kottonmouth Kings side. Opens the shared checklist, and the
+               agreement only after the team releases it.
+  TEAM_KEY     Jerome Baker side. Opens everything the partner key opens,
+               plus the internal tracker and the agreement.
+
+A request with no key, or a wrong one, gets an empty 401. A partner key on a
+team route gets an empty 403.
+
+Routes (X-Key header on all of them)
+  GET  /check                 which role this key has
+  GET  /shared                the shared checklist
+  POST /shared/tick           tick or untick a shared item
+  GET  /agreement             team always; partner only when released
+  GET  /internal              team only: tracker, checklists, numbers
+  POST /internal/tick         team only
+  POST /internal/item         team only: add or reword a checklist item
+  POST /internal/row          team only: add or edit a tracker row
+  POST /internal/row/delete   team only
+  POST /internal/release      team only: show or hide the agreement for partners
+"""
+import datetime
+import hmac
+import json
+import os
+import time
+import uuid
+
+from flask import Flask, request, jsonify, make_response
+
+app = Flask(__name__)
+
+PARTNER_KEY = os.environ["PARTNER_KEY"]
+TEAM_KEY = os.environ["TEAM_KEY"]
+ORIGINS = [o.strip() for o in os.environ.get("ALLOWED_ORIGINS", "https://kmk.cannacrypted.com").split(",") if o.strip()]
+STATUSES = ["Not started", "In progress", "Waiting on KMK", "Done"]
+LOG_MAX = 100
+
+
+# ── storage: one JSON object per document, written with a generation check ──
+class GcsStore:
+    def __init__(self, bucket):
+        from google.cloud import storage
+        self.bucket = storage.Client().bucket(bucket)
+
+    def get(self, name):
+        blob = self.bucket.get_blob(name)
+        if blob is None:
+            return None, 0
+        return json.loads(blob.download_as_text()), blob.generation
+
+    def put(self, name, data, gen):
+        from google.api_core.exceptions import PreconditionFailed
+        try:
+            self.bucket.blob(name).upload_from_string(
+                json.dumps(data, indent=1), content_type="application/json", if_generation_match=gen)
+            return True
+        except PreconditionFailed:
+            return False
+
+
+class LocalStore:
+    """Development only: the same documents as files in a folder."""
+
+    def __init__(self, folder):
+        self.folder = folder
+
+    def get(self, name):
+        path = os.path.join(self.folder, name)
+        if not os.path.exists(path):
+            return None, 0
+        with open(path, encoding="utf-8") as f:
+            return json.load(f), int(os.path.getmtime(path) * 1000)
+
+    def put(self, name, data, gen):
+        with open(os.path.join(self.folder, name), "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=1)
+        return True
+
+
+store = LocalStore(os.environ["LOCAL_DIR"]) if os.environ.get("LOCAL_DIR") else GcsStore(os.environ["BUCKET"])
+
+
+class Refused(Exception):
+    def __init__(self, message, code=400):
+        self.message, self.code = message, code
+
+
+def mutate(name, change):
+    """Read, change, write back. If someone else wrote in between, start again."""
+    for _ in range(6):
+        data, gen = store.get(name)
+        if data is None:
+            raise Refused("Nothing has been loaded here yet.", 404)
+        change(data)
+        data["updated_at"] = now()
+        if store.put(name, data, gen):
+            return data
+        time.sleep(0.15)
+    raise Refused("Busy. Try that again.", 503)
+
+
+def now():
+    return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def new_id():
+    return uuid.uuid4().hex[:8]
+
+
+# ── keys ──
+_fails = {}
+
+
+def _ip():
+    return (request.headers.get("X-Forwarded-For", "").split(",")[0].strip() or request.remote_addr or "")
+
+
+def role():
+    key = request.headers.get("X-Key", "").encode()
+    if not key:
+        return None
+    ip = _ip()
+    recent = [t for t in _fails.get(ip, []) if time.time() - t < 600]
+    if len(recent) >= 20:
+        return None
+    if hmac.compare_digest(key, TEAM_KEY.encode()):
+        return "team"
+    if hmac.compare_digest(key, PARTNER_KEY.encode()):
+        return "partner"
+    recent.append(time.time())
+    _fails[ip] = recent
+    if len(_fails) > 5000:
+        _fails.clear()
+    return None
+
+
+def nothing(code):
+    return make_response("", code)
+
+
+def gate(*allowed):
+    r = role()
+    if r is None:
+        return None, nothing(401)
+    if r not in allowed:
+        return None, nothing(403)
+    return r, None
+
+
+def body():
+    d = request.get_json(silent=True)
+    return d if isinstance(d, dict) else {}
+
+
+def who(d):
+    name = " ".join(str(d.get("by") or "").split())[:40]
+    if not name:
+        raise Refused("Add your name first.")
+    return name
+
+
+def text(d, key, limit, required=False):
+    v = " ".join(str(d.get(key) or "").split())[:limit]
+    if required and not v:
+        raise Refused("That can't be empty.")
+    return v
+
+
+def log(doc, by, r, what):
+    doc.setdefault("log", []).insert(0, {"at": now(), "by": by, "role": r, "what": what})
+    del doc["log"][LOG_MAX:]
+
+
+def find_item(doc, list_id, item_id):
+    for lst in doc.get("lists", []):
+        if lst["id"] == list_id:
+            for it in lst["items"]:
+                if it["id"] == item_id:
+                    return lst, it
+    raise Refused("That item is gone. Reload the page.", 404)
+
+
+def tick(doc_name, r):
+    d = body()
+    by = who(d)
+    done = bool(d.get("done"))
+
+    def change(doc):
+        lst, it = find_item(doc, str(d.get("list")), str(d.get("id")))
+        it["done"], it["by"], it["at"] = done, by, now()
+        log(doc, by, r, ("Ticked: " if done else "Unticked: ") + it["text"])
+
+    return mutate(doc_name, change)
+
+
+def released():
+    settings, _ = store.get("settings.json")
+    return bool((settings or {}).get("agreement_released"))
+
+
+# ── plumbing ──
+@app.before_request
+def preflight():
+    if request.method == "OPTIONS":
+        return nothing(204)
+
+
+@app.after_request
+def headers(resp):
+    origin = request.headers.get("Origin", "")
+    if origin in ORIGINS:
+        resp.headers["Access-Control-Allow-Origin"] = origin
+        resp.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
+        resp.headers["Access-Control-Allow-Headers"] = "Content-Type, X-Key"
+        resp.headers["Access-Control-Max-Age"] = "86400"
+    resp.headers["Vary"] = "Origin"
+    resp.headers["Cache-Control"] = "no-store"
+    resp.headers["X-Robots-Tag"] = "noindex, nofollow"
+    return resp
+
+
+@app.errorhandler(Refused)
+def refused(e):
+    return jsonify(ok=False, error=e.message), e.code
+
+
+@app.errorhandler(404)
+def not_found(_):
+    return nothing(404)
+
+
+@app.route("/")
+def health():
+    return nothing(204)
+
+
+# ── both keys ──
+@app.route("/check")
+def check():
+    r, no = gate("partner", "team")
+    return no or jsonify(ok=True, role=r)
+
+
+def shared_view(doc, r):
+    return jsonify(ok=True, role=r, doc=doc, agreement_released=released())
+
+
+@app.route("/shared")
+def shared():
+    r, no = gate("partner", "team")
+    if no:
+        return no
+    doc, _ = store.get("shared.json")
+    if doc is None:
+        raise Refused("Nothing has been loaded here yet.", 404)
+    return shared_view(doc, r)
+
+
+@app.route("/shared/tick", methods=["POST"])
+def shared_tick():
+    r, no = gate("partner", "team")
+    return no or shared_view(tick("shared.json", r), r)
+
+
+@app.route("/agreement")
+def agreement():
+    r, no = gate("partner", "team")
+    if no:
+        return no
+    if r == "partner" and not released():
+        return nothing(403)
+    doc, _ = store.get("agreement.json")
+    if doc is None:
+        raise Refused("Nothing has been loaded here yet.", 404)
+    return jsonify(ok=True, role=r, doc=doc)
+
+
+# ── team key only ──
+def internal_view(doc):
+    settings, _ = store.get("settings.json")
+    return jsonify(ok=True, role="team", doc=doc, statuses=STATUSES, settings=settings or {})
+
+
+@app.route("/internal")
+def internal():
+    _, no = gate("team")
+    if no:
+        return no
+    doc, _ = store.get("internal.json")
+    if doc is None:
+        raise Refused("Nothing has been loaded here yet.", 404)
+    return internal_view(doc)
+
+
+@app.route("/internal/tick", methods=["POST"])
+def internal_tick():
+    _, no = gate("team")
+    return no or internal_view(tick("internal.json", "team"))
+
+
+@app.route("/internal/item", methods=["POST"])
+def internal_item():
+    _, no = gate("team")
+    if no:
+        return no
+    d = body()
+    by = who(d)
+    words = text(d, "text", 300, required=True)
+
+    def change(doc):
+        if d.get("id"):
+            _, it = find_item(doc, str(d.get("list")), str(d.get("id")))
+            if it["text"] != words:
+                log(doc, by, "team", "Reworded: " + it["text"] + " \u2192 " + words)
+                it["text"] = words
+            return
+        for lst in doc.get("lists", []):
+            if lst["id"] == str(d.get("list")):
+                lst["items"].append({"id": new_id(), "text": words, "done": False, "by": by, "at": now()})
+                log(doc, by, "team", "Added to " + lst["title"] + ": " + words)
+                return
+        raise Refused("That list is gone. Reload the page.", 404)
+
+    return internal_view(mutate("internal.json", change))
+
+
+@app.route("/internal/row", methods=["POST"])
+def internal_row():
+    _, no = gate("team")
+    if no:
+        return no
+    d = body()
+    by = who(d)
+    if "status" in d and d["status"] not in STATUSES:
+        raise Refused("Unknown status.")
+
+    def change(doc):
+        rows = doc.setdefault("tracker", [])
+        if d.get("id"):
+            row = next((x for x in rows if x["id"] == str(d["id"])), None)
+            if row is None:
+                raise Refused("That row is gone. Reload the page.", 404)
+            changed = []
+            for key, limit in (("area", 40), ("item", 300), ("owner", 40)):
+                if key in d:
+                    v = text(d, key, limit, required=(key == "item"))
+                    if v != row.get(key, ""):
+                        changed.append(key + " to " + (v or "nobody"))
+                        row[key] = v
+            if "status" in d and d["status"] != row.get("status"):
+                changed.append("status to " + d["status"])
+                row["status"] = d["status"]
+            if changed:
+                row["by"], row["at"] = by, now()
+                log(doc, by, "team", row["item"] + ": " + ", ".join(changed))
+            return
+        row = {"id": new_id(), "area": text(d, "area", 40), "item": text(d, "item", 300, required=True),
+               "owner": text(d, "owner", 40), "status": d.get("status") or STATUSES[0], "by": by, "at": now()}
+        rows.append(row)
+        log(doc, by, "team", "Added row: " + row["item"])
+
+    return internal_view(mutate("internal.json", change))
+
+
+@app.route("/internal/row/delete", methods=["POST"])
+def internal_row_delete():
+    _, no = gate("team")
+    if no:
+        return no
+    d = body()
+    by = who(d)
+
+    def change(doc):
+        rows = doc.get("tracker", [])
+        row = next((x for x in rows if x["id"] == str(d.get("id"))), None)
+        if row is None:
+            raise Refused("That row is gone. Reload the page.", 404)
+        rows.remove(row)
+        log(doc, by, "team", "Removed row: " + row["item"])
+
+    return internal_view(mutate("internal.json", change))
+
+
+@app.route("/internal/release", methods=["POST"])
+def internal_release():
+    _, no = gate("team")
+    if no:
+        return no
+    d = body()
+    by = who(d)
+    on = bool(d.get("released"))
+
+    def change(settings):
+        settings["agreement_released"] = on
+        settings["release_by"], settings["release_at"] = by, now()
+
+    mutate("settings.json", change)
+
+    def note(doc):
+        log(doc, by, "team", "Agreement draft " + ("released to the partner view" if on else "hidden from the partner view"))
+
+    return internal_view(mutate("internal.json", note))
+
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 8080)))

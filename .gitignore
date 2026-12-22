@@ -1,0 +1,11 @@
+content/
+.keys.local
+*.local
+__pycache__/
+*.pyc
+node_modules/
+.seed/
+.env*
+*.log
+.DS_Store
+shots/

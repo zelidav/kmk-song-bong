@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Song Bong | Jerome Baker × Kottonmouth Kings</title>
+<meta name="description" content="Song Bong: hand-made Jerome Baker glass tied to a Kottonmouth Kings album. Scan the piece, the song plays.">
+<!-- Test page. Kept out of search until launch. -->
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#2A3B8E">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" href="assets/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800;900&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/kmk.css">
+</head>
+<body>
+
+<div class="gate on-light" id="gate" role="dialog" aria-modal="true" aria-labelledby="gate-h">
+  <div class="box">
+    <img src="assets/jb-logo.svg" alt="Jerome Baker" width="200" height="190">
+    <h1 id="gate-h">Are you 21 or older?</h1>
+    <p>This page is for adults 21 and over.</p>
+    <div class="cta">
+      <button class="btn btn-red" id="gate-yes" type="button">Yes, I'm 21+</button>
+      <button class="btn" id="gate-no" type="button">No</button>
+    </div>
+    <p class="no" id="gate-msg">Sorry. You need to be 21 or older to view this page.</p>
+  </div>
+</div>
+
+<header class="topbar pad on-light">
+  <img class="logo" src="assets/jb-logo.svg" alt="Jerome Baker" width="96" height="91">
+  <span class="x" aria-hidden="true">×</span>
+  <span class="partner">Kottonmouth Kings</span>
+  <span class="tag">21+</span>
+</header>
+
+<main id="top">
+<section class="lhero pad">
+  <div class="wrap">
+    <div>
+      <h1>Song<br>Bong</h1>
+      <p class="lede">Hand-made Jerome Baker glass, each piece tied to a Kottonmouth Kings album. Scan the piece and the song plays. Scratch the card in the box and the vault opens.</p>
+      <div class="cta">
+        <a class="btn btn-red" href="#list" data-track="cta_hero">Get on the list</a>
+        <a class="btn btn-yellow" href="#how" data-track="cta_how">How it works</a>
+      </div>
+    </div>
+    <div class="record" aria-hidden="true"></div>
+  </div>
+</section>
+
+<section class="band ink pad" id="how">
+  <div class="wrap">
+    <h2>How it works: one piece, one album</h2>
+    <ol class="cols steps">
+      <li class="card-l"><h3>Scan</h3><p>Every Song Bong carries a code. Scan it and a track from its album plays.</p></li>
+      <li class="card-l"><h3>Scratch</h3><p>Inside the box is a scratch-off card. One code, used once, yours.</p></li>
+      <li class="card-l"><h3>Unlock</h3><p>The code opens alternate versions, live cuts and behind-the-scenes footage from the band.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="band yellow pad on-light" id="pieces">
+  <div class="wrap">
+    <h2>The first drop: two pieces and a membership</h2>
+    <div class="cols">
+      <div class="card-l piece">
+        <h3>Song Bong pipe</h3>
+        <div class="price">$49.99</div>
+        <p>A Jerome Baker Clearboy with Kottonmouth Kings branding and colored marble accents, in its own box.</p>
+      </div>
+      <div class="card-l piece">
+        <h3>Song Bong beaker</h3>
+        <div class="price">$149.99</div>
+        <p>A 10-inch Jerome Baker Skeeter-style beaker with Kottonmouth Kings branding, in a fully branded box.</p>
+      </div>
+      <div class="card-l piece">
+        <h3>Song Bong membership</h3>
+        <div class="price">$49.99</div>
+        <span class="per">a year</span>
+        <p>One Song Bong pipe every year, plus first access to buy the limited beaker.</p>
+      </div>
+    </div>
+    <p class="note">Designs are being finished. Photos go up when the glass is made. One run, then it cycles out.</p>
+  </div>
+</section>
+
+<section class="band pad on-light" id="list">
+  <div class="wrap narrow">
+    <div class="lwrap">
+      <h2>Get on the list</h2>
+      <form class="lform" id="lead" novalidate>
+        <div class="row">
+          <div class="f"><label for="f-name">Name</label><input id="f-name" name="name" type="text" autocomplete="name"></div>
+          <div class="f"><label for="f-email">Email</label><input id="f-email" name="email" type="email" autocomplete="email" required></div>
+        </div>
+        <div class="f">
+          <label for="f-int">What are you after?</label>
+          <select id="f-int" name="interest">
+            <option value="pipe">The pipe, $49.99</option>
+            <option value="beaker">The beaker, $149.99</option>
+            <option value="membership">The membership, $49.99 a year</option>
+            <option value="all">All of it</option>
+          </select>
+        </div>
+        <label class="chk"><input type="checkbox" name="age_confirmed" value="yes" required> <span>I'm 21 or older and want emails about the Song Bong drop.</span></label>
+        <input class="hp" type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <p class="err" role="alert"></p>
+        <div><button class="btn btn-red" type="submit">Put me on the list</button></div>
+      </form>
+      <div class="thanks">
+        <h3>You're on the list.</h3>
+        <p>We'll email you before the drop goes live.</p>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="site-foot pad">
+  <span>21+. Glass sold for lawful use by adults.</span>
+  <span>Questions: <a href="mailto:info@jeromebakerny.com">info@jeromebakerny.com</a></span>
+</footer>
+
+<script>
+(function () {
+  /* ---- config ---- */
+  var GA_ID = 'G-0XBD57ESG6';   // same GA4 property as jeromebaker.com; filter this page by hostname
+  var LEADS = 'https://jbcustomer.cannacrypted.com/api/leads';
+  var CAMPAIGN = 'song-bong-kmk';
+
+  /* ---- tracking: GA4, skipped for Global Privacy Control / Do Not Track ---- */
+  var tracking = GA_ID && !navigator.globalPrivacyControl && navigator.doNotTrack !== '1';
+  window.dataLayer = window.dataLayer || [];
+  function gtag() { window.dataLayer.push(arguments); }
+  function track(name, params) { if (tracking) gtag('event', name, Object.assign({ campaign: CAMPAIGN }, params || {})); }
+  if (tracking) {
+    gtag('js', new Date());
+    gtag('config', GA_ID);
+    var s = document.createElement('script');
+    s.async = true;
+    s.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID;
+    document.head.appendChild(s);
+  }
+
+  /* ---- age gate ---- */
+  var gate = document.getElementById('gate');
+  var ok = false;
+  try { ok = sessionStorage.getItem('sb-21') === '1'; } catch (e) {}
+  if (ok) gate.hidden = true; else track('age_gate_view');
+  document.getElementById('gate-yes').addEventListener('click', function () {
+    try { sessionStorage.setItem('sb-21', '1'); } catch (e) {}
+    gate.hidden = true;
+    track('age_gate_pass');
+  });
+  document.getElementById('gate-no').addEventListener('click', function () {
+    document.getElementById('gate-msg').style.display = 'block';
+    track('age_gate_fail');
+  });
+
+  /* ---- clicks and section views ---- */
+  document.querySelectorAll('[data-track]').forEach(function (el) {
+    el.addEventListener('click', function () { track(el.dataset.track); });
+  });
+  if ('IntersectionObserver' in window) {
+    var seen = {};
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting && !seen[e.target.id]) { seen[e.target.id] = 1; track('section_view', { section: e.target.id }); }
+      });
+    }, { threshold: 0.4 });
+    ['how', 'pieces', 'list'].forEach(function (id) { io.observe(document.getElementById(id)); });
+  }
+
+  /* ---- waitlist form: same lead flow as jeromebaker.com /join/ ---- */
+  var q = new URLSearchParams(location.search);
+  var UTM = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
+  try { UTM.forEach(function (k) { if (q.get(k) && !sessionStorage.getItem('jb-' + k)) sessionStorage.setItem('jb-' + k, q.get(k)); }); } catch (e) {}
+  function utm(k) { try { return q.get(k) || sessionStorage.getItem('jb-' + k) || ''; } catch (e) { return q.get(k) || ''; } }
+
+  var form = document.getElementById('lead');
+  var box = form.closest('.lwrap');
+  var err = form.querySelector('.err');
+  var btn = form.querySelector('button[type=submit]');
+  var started = false;
+  form.addEventListener('focusin', function () { if (!started) { started = true; track('waitlist_start'); } });
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    err.textContent = '';
+    if (!form.reportValidity()) return;
+    var fd = new FormData(form);
+    if (fd.get('_honey')) return;
+    var data = {
+      name: fd.get('name') || '',
+      email: fd.get('email'),
+      interest: fd.get('interest'),
+      age_confirmed: 'yes',
+      lead_type: 'b2c',
+      subject: 'Song Bong waitlist',
+      campaign: CAMPAIGN,
+      source_page: location.origin + location.pathname,
+      referrer: document.referrer || '',
+      submitted_at: new Date().toISOString()
+    };
+    UTM.forEach(function (k) { data[k] = utm(k); });
+    btn.disabled = true;
+    var label = btn.textContent;
+    btn.textContent = 'Sending…';
+    fetch(LEADS, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(data) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return r.ok && j.ok ? j : Promise.reject(j.error || r.status); }); })
+      .then(function () {
+        box.classList.add('sent');
+        track('waitlist_submit', { interest: data.interest });
+      })
+      .catch(function (why) {
+        btn.disabled = false;
+        btn.textContent = label;
+        err.textContent = (typeof why === 'string' && why) ? why : "That didn't go through. Try again, or email info@jeromebakerny.com.";
+        track('waitlist_error');
+      });
+  });
+})();
+</script>
+</body>
+</html>
