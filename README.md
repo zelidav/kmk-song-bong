@@ -80,6 +80,8 @@ Events, all with `campaign: song-bong-kmk`:
 | --- | --- |
 | `cta_hero` / `cta_how` | Hero buttons |
 | `section_view` (`section`: how, pieces, list) | Section 40% in view, once each |
+| `vault_clip_play` | The 30-second California Burning clip was played (added Dec 22, 2026) |
+| `cta_vault` | "Get on the list" in the backstage band |
 | `waitlist_start` | First focus in the form |
 | `waitlist_submit` (`interest`: pipe, beaker, membership, all) | Lead saved |
 | `waitlist_error` | Lead post failed |

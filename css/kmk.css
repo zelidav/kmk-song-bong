@@ -214,3 +214,19 @@ body.app{background:var(--gray)}
 .mock-img img{display:block;width:100%;height:auto}
 .mock figcaption{margin-top:16px;display:grid;gap:4px;font-size:15px;line-height:1.4}
 .mock figcaption b{font-family:var(--display);font-weight:900;font-size:18px}
+
+/* the vault band and its clip */
+.band.vault{background:var(--blue);color:var(--white)}
+.band.vault h2{color:var(--yellow);text-shadow:4px 4px 0 var(--ink)}
+.vault-grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:48px;align-items:center}
+.vault .lede{font-size:19px;line-height:1.5;font-weight:600;margin:0 0 16px;max-width:44ch}
+.vault .note{margin:0 0 32px;font-size:15px}
+.clip-play,.clip iframe{display:block;width:100%;aspect-ratio:16/9;border:4px solid var(--ink);box-shadow:8px 8px 0 var(--ink);background:var(--ink)}
+.clip-play{position:relative;padding:0;cursor:pointer;overflow:hidden}
+.clip-play img{width:100%;height:100%;object-fit:cover;display:block}
+.clip-play .play{position:absolute;left:50%;top:50%;width:88px;height:88px;margin:-44px 0 0 -44px;background:var(--yellow);border:4px solid var(--ink)}
+.clip-play .play::after{content:"";position:absolute;left:32px;top:22px;border-style:solid;border-width:18px 0 18px 28px;border-color:transparent transparent transparent var(--ink)}
+.clip-play:hover .play,.clip-play:focus-visible .play{background:var(--red)}
+.clip-play:focus-visible{outline:4px solid var(--yellow);outline-offset:4px}
+.clip .credit{margin:16px 0 0;font-size:13px}
+@media (max-width:860px){.vault-grid{grid-template-columns:1fr;gap:32px}}

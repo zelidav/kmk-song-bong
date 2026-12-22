@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800;900&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/kmk.css?v=3">
+<link rel="stylesheet" href="css/kmk.css?v=6">
 </head>
 <body>
 
@@ -47,6 +47,26 @@
       <li class="card-l"><h3>Scratch</h3><p>Inside the box is a scratch-off card. One code, used once, yours.</p></li>
       <li class="card-l"><h3>Unlock</h3><p>The code opens alternate versions, live cuts and behind-the-scenes footage from the band.</p></li>
     </ol>
+  </div>
+</section>
+
+<section class="band pad vault" id="vault">
+  <div class="wrap">
+    <h2>Buy the glass, get backstage</h2>
+    <div class="vault-grid">
+      <div>
+        <p class="lede">The public gets the video. Song Bong owners get what was shot around it: behind-the-scenes footage, alternate versions and live cuts, opened by the card in the box.</p>
+        <p class="note">Here is 30 seconds of California Burning, the album on the first drop.</p>
+        <a class="btn btn-red" href="#list" data-track="cta_vault">Get on the list</a>
+      </div>
+      <div class="clip">
+        <button class="clip-play" id="clip-play" type="button" data-video="JeOJh3QsH3g" data-start="54" data-end="84" aria-label="Play 30 seconds of the California Burning video">
+          <img src="https://i.ytimg.com/vi/JeOJh3QsH3g/hqdefault.jpg" alt="" width="480" height="360" loading="lazy">
+          <span class="play" aria-hidden="true"></span>
+        </button>
+        <p class="credit">Kottonmouth Kings, California Burning (Official). Plays from the band's YouTube channel.</p>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -132,6 +152,18 @@
     s.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID;
     document.head.appendChild(s);
   }
+
+  /* ---- the clip: nothing loads from YouTube's player until it is pressed ---- */
+  var clip = document.getElementById('clip-play');
+  if (clip) clip.addEventListener('click', function () {
+    var f = document.createElement('iframe');
+    f.src = 'https://www.youtube-nocookie.com/embed/' + clip.dataset.video + '?start=' + clip.dataset.start + '&end=' + clip.dataset.end + '&autoplay=1&rel=0&playsinline=1';
+    f.title = 'Kottonmouth Kings, California Burning (Official)';
+    f.allow = 'autoplay; encrypted-media; picture-in-picture'; f.allowFullscreen = true;
+    f.referrerPolicy = 'strict-origin-when-cross-origin';
+    clip.replaceWith(f);
+    track('vault_clip_play');
+  });
 
   /* ---- clicks and section views ---- */
   document.querySelectorAll('[data-track]').forEach(function (el) {
