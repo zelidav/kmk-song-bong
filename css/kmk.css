@@ -230,3 +230,42 @@ body.app{background:var(--gray)}
 .clip-play:focus-visible{outline:4px solid var(--yellow);outline-offset:4px}
 .clip .credit{margin:16px 0 0;font-size:13px}
 @media (max-width:860px){.vault-grid{grid-template-columns:1fr;gap:32px}}
+
+/* Mama Cobra's sales page */
+.mockbar{margin:0;padding:8px 16px;background:var(--red);color:var(--white);font-family:var(--mono);font-weight:700;font-size:12px;letter-spacing:.08em;text-align:center}
+.host h1{font-style:italic}
+.hostess{position:relative;display:flex;flex-direction:column;align-items:center}
+.hostess img{width:100%;max-width:440px;height:auto;rotate:3deg;filter:drop-shadow(10px 10px 0 var(--ink));animation:sway 5s ease-in-out infinite alternate}
+@keyframes sway{from{rotate:-2deg}to{rotate:4deg}}
+.bubble{position:relative;max-width:320px;margin:0 0 24px;align-self:flex-start;background:var(--white);color:var(--ink);border:4px solid var(--ink);box-shadow:6px 6px 0 var(--ink);padding:16px;font-family:var(--display);font-weight:800;font-size:18px;line-height:1.25;rotate:-3deg}
+.bubble::after{content:"";position:absolute;left:56px;top:100%;border:14px solid transparent;border-top-color:var(--ink)}
+.ticker{overflow:hidden;background:var(--yellow);color:var(--ink);border-bottom:4px solid var(--ink);font-family:var(--display);font-weight:900;font-style:italic;font-size:20px;text-transform:uppercase;white-space:nowrap;padding:12px 0}
+.ticker div{display:inline-block;animation:tick 28s linear infinite}
+@keyframes tick{to{transform:translateX(-50%)}}
+.wall{display:flex;flex-wrap:wrap;justify-content:center;gap:40px 32px;margin-bottom:48px}
+.reel{position:relative;flex:0 1 384px;min-width:0;margin:0;padding:8px 8px 0;background:var(--white);border:4px solid var(--ink);box-shadow:8px 8px 0 var(--red);rotate:var(--tilt);transition:rotate .2s ease,scale .2s ease}
+.reel:nth-child(3n+2){box-shadow:8px 8px 0 var(--yellow)}
+.reel:nth-child(3n){box-shadow:8px 8px 0 var(--teal)}
+.reel:hover{rotate:0deg;scale:1.04;z-index:2}
+.reel video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:var(--ink)}
+.reel figcaption{padding:8px 0;color:var(--ink);font-family:var(--mono);font-weight:700;font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+.tape{position:absolute;left:50%;top:-16px;width:112px;height:28px;margin-left:-56px;background:var(--yellow);opacity:.9;rotate:-4deg;border:2px solid var(--ink)}
+.says{display:flex;align-items:center;gap:12px;margin:0;font-family:var(--display);font-weight:800;font-size:16px;line-height:1.3}
+.says img{flex:none;width:48px;height:auto}
+.band.ink .says{color:var(--white)}
+.shop{align-items:stretch}
+.buy{display:flex;flex-direction:column;gap:16px}
+.buy:nth-child(1){rotate:-1deg}.buy:nth-child(3){rotate:1deg}
+.buy>img{width:100%;height:auto;aspect-ratio:1;object-fit:cover;border:4px solid var(--ink)}
+.buy h3,.buy .price,.buy ul{margin:0}
+.buy .price{font-family:var(--display);font-weight:900;font-size:40px;line-height:1;color:var(--blue)}
+.buy .per{font-family:var(--mono);font-weight:700;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink)}
+.buy ul{padding-left:20px;font-size:15px;line-height:1.6}
+.buy .says{margin-top:auto;font-size:15px}
+.buy .btn{align-self:stretch}
+.boxshot{display:block;width:100%;max-width:960px;height:auto;border:4px solid var(--ink);box-shadow:8px 8px 0 var(--ink);margin-bottom:40px;rotate:-1deg}
+.vault .cta{display:flex;flex-wrap:wrap;gap:16px}
+.cobra-link{display:inline-flex;align-items:center;gap:12px;margin-top:24px;color:var(--white);font-family:var(--display);font-weight:800;font-size:16px}
+.cobra-link img{width:48px;height:auto;rotate:-6deg}
+.cobra-link:hover{color:var(--yellow)}
+@media (max-width:860px){.bubble{align-self:center}.hostess img{max-width:280px}.buy:nth-child(n){rotate:0deg}.reel{flex-basis:100%}}

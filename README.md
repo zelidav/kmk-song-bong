@@ -101,3 +101,10 @@ GitHub Pages from `main`, root. DNS: `CNAME` record `kmk` → `zelidav.github.io
 
 Styled on the Jerome Baker site template (`jerome-baker-site`): kit tokens JB Blue #2A3B8E, JB Red #DA2342, JB Yellow #FFF100, teal #05B48F, Montserrat 900, JetBrains Mono labels, ink rules and hard offset shadows. One stylesheet, `css/kmk.css`.
 `assets/jb-logo.svg` is the standard script logo (blue ink, light grounds only), copied from `jerome-baker-site/assets/img/jb-crossed.svg`.
+
+## Mama Cobra's sales page (`/mama-cobra/`, added Dec 22, 2026)
+
+A mockup of the consumer sales page, hosted by Mama Cobra from the Jerome Baker crew. Open, not indexed, with a banner saying
+nothing is for sale; the cart buttons go to the waitlist. Its six silent video loops and product shots are not in this repo.
+They sit in the bucket as `pub-<name>` and the service hands them out at `/pub/<name>` with no key. To take one down, remove
+that object from the bucket. Page view only; no other events.

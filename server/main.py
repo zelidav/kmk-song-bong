@@ -42,7 +42,9 @@ import time
 import urllib.request
 import uuid
 
-from flask import Flask, request, jsonify, make_response
+import io
+
+from flask import Flask, request, jsonify, make_response, send_file
 
 app = Flask(__name__)
 
@@ -300,7 +302,8 @@ def headers(resp):
         resp.headers["Access-Control-Allow-Headers"] = "Content-Type, X-Key, X-Pass"
         resp.headers["Access-Control-Max-Age"] = "86400"
     resp.headers["Vary"] = "Origin"
-    resp.headers["Cache-Control"] = "no-store"
+    if request.endpoint != "pub" or resp.status_code >= 400:
+        resp.headers["Cache-Control"] = "no-store"
     resp.headers["X-Robots-Tag"] = "noindex, nofollow"
     return resp
 
@@ -547,6 +550,27 @@ def enter():
     if not listed:
         raise Refused("That email or number is not on the list. Ask David to add you.", 403)
     return jsonify(ok=True, token=make_pass(contact, "partner"))
+
+
+_pub = {}
+
+
+@app.route("/pub/<name>")
+def pub(name):
+    """Media for the open pages: short silent clips and product shots. No key.
+    Only bucket objects named pub-<name> are reachable, so nothing else in the bucket can be asked for here."""
+    m = re.fullmatch(r"[a-z0-9-]{1,60}\.(mp4|jpg|webp)", name)
+    if not m:
+        return ("", 404)
+    data = _pub.get(name)
+    if data is None:
+        data = store.raw("pub-" + name)
+        if data is None:
+            return ("", 404)
+        if len(_pub) < 40:
+            _pub[name] = data
+    kind = {"mp4": "video/mp4", "jpg": "image/jpeg", "webp": "image/webp"}[m.group(1)]
+    return send_file(io.BytesIO(data), mimetype=kind, conditional=True, max_age=3600)   # conditional: Safari asks for byte ranges
 
 
 @app.route("/mockup/<name>")
