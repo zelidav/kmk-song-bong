@@ -187,11 +187,11 @@ def _list(name):
 
 TEAM_ALLOW = _list("TEAM_ALLOW")                     # may open /internal (Jerome Baker side only)
 PARTNER_ALLOW = _list("PARTNER_ALLOW") | TEAM_ALLOW   # may open the partner checklist
-_PASS_SECRET = hmac.new(os.environ.get("TEAM_KEY", "").encode(), b"kmk-pass-v1", hashlib.sha256).digest()
+_PASS_SECRET = hmac.new(os.environ.get("TEAM_KEY", "").encode(), b"kmk-pass-v2", hashlib.sha256).digest()
 
 
 def make_pass(contact, scope, days=30.0):
-    body_ = base64.urlsafe_b64encode(json.dumps({"c": contact, "s": scope, "e": int(time.time() + days * 86400)}).encode()).decode().rstrip("=")
+    body_ = base64.urlsafe_b64encode(json.dumps({"c": contact, "s": scope, "e": int(time.time() + days * 86400), "j": uuid.uuid4().hex[:16]}).encode()).decode().rstrip("=")
     return body_ + "." + hmac.new(_PASS_SECRET, body_.encode(), hashlib.sha256).hexdigest()
 
 
@@ -205,7 +205,7 @@ def read_pass(token):
         if d["e"] < time.time():
             return None
         allowed = TEAM_ALLOW if d["s"] in ("team", "team-link") else PARTNER_ALLOW
-        return (d["c"], d["s"]) if _norm(d["c"]) in allowed else None
+        return (d["c"], d["s"], d.get("j", "")) if _norm(d["c"]) in allowed else None
     except Exception:
         return None
 
@@ -509,7 +509,12 @@ def _email_link(to, token):
 def exchange():
     """Trade the short-lived emailed link for this device's 30-day pass."""
     p = read_pass(request.headers.get("X-Pass"))
-    if not p or p[1] != "team-link":
+    if not p or p[1] != "team-link" or not re.fullmatch(r"[0-9a-f]{16}", p[2]):
+        return nothing(401)
+    try:                                              # one use: the first exchange writes a marker, a second finds it there
+        if not store.put("used-link-%s.json" % p[2], {"at": now()}, 0):
+            return nothing(401)
+    except Exception:
         return nothing(401)
     return jsonify(ok=True, token=make_pass(p[0], "team"), contact=p[0])
 
