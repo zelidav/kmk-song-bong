@@ -114,12 +114,14 @@ class Refused(Exception):
         self.message, self.code = message, code
 
 
-def mutate(name, change):
+def mutate(name, change, create=None):
     """Read, change, write back. If someone else wrote in between, start again."""
     for _ in range(6):
         data, gen = store.get(name)
         if data is None:
-            raise Refused("Nothing has been loaded here yet.", 404)
+            if create is None:
+                raise Refused("Nothing has been loaded here yet.", 404)
+            data = dict(create)
         change(data)
         data["updated_at"] = now()
         if store.put(name, data, gen):
@@ -174,6 +176,8 @@ def nothing(code):
 
 def gate(*allowed):
     r = role()
+    if r is None and "partner" in allowed and not request.headers.get("X-Key"):
+        r = "partner"       # the partner checklist is open to anyone with the link; visitors give an email or phone
     if r is None:
         return None, nothing(401)
     if r not in allowed:
@@ -186,10 +190,17 @@ def body():
     return d if isinstance(d, dict) else {}
 
 
+PHONE_RE = re.compile(r"\+?[0-9(][0-9 ().-]{6,19}")
+
+
+def contact_ok(value):
+    return bool(EMAIL_RE.fullmatch(value) or (PHONE_RE.fullmatch(value) and 7 <= sum(c.isdigit() for c in value) <= 15))
+
+
 def who(d):
-    name = " ".join(str(d.get("by") or "").split())[:40]
+    name = " ".join(str(d.get("by") or "").split())[:80]
     if not name:
-        raise Refused("Add your name first.")
+        raise Refused("Add your email or phone number first.")
     return name
 
 
@@ -420,6 +431,26 @@ def shared_view(doc, r):
     return jsonify(ok=True, role=r, doc=doc, agreement_released=released(), mockups=(mocks or {}).get("items", []))
 
 
+@app.route("/enter", methods=["POST"])
+def enter():
+    """The partner checklist asks for an email or a phone number and logs it here. No key."""
+    d = body()
+    contact = " ".join(str(d.get("contact") or "").split())[:80]
+    if not contact_ok(contact):
+        raise Refused("Enter an email address or a phone number.")
+    if _too_many(_ip()):
+        raise Refused("Give it a few minutes and try again.", 429)
+
+    def add(doc):
+        doc.setdefault("visits", []).insert(0, {"at": now(), "contact": contact, "page": text(d, "page", 40)})
+        del doc["visits"][5000:]
+    try:
+        mutate("visitors.json", add, create={"visits": []})
+    except Refused:
+        print("[enter] a visit was not logged")
+    return jsonify(ok=True)
+
+
 @app.route("/mockup/<name>")
 def mockup(name):
     """A mockup image, for either key. Only files named in mockups.json are served."""
@@ -449,7 +480,11 @@ def shared():
 @app.route("/shared/tick", methods=["POST"])
 def shared_tick():
     r, no = gate("partner", "team")
-    return no or shared_view(tick("shared.json", r), r)
+    if no:
+        return no
+    if r == "partner" and not contact_ok(who(body())):
+        raise Refused("Enter an email address or a phone number first.")
+    return shared_view(tick("shared.json", r), r)
 
 
 @app.route("/agreement")
@@ -470,7 +505,8 @@ def internal_view(doc):
     settings, _ = store.get("settings.json")
     leads, _ = store.get("leads.json")
     return jsonify(ok=True, role="team", doc=doc, statuses=STATUSES, settings=settings or {},
-                   leads=(leads or {}).get("leads", []))
+                   leads=(leads or {}).get("leads", []),
+                   visits=((store.get("visitors.json")[0]) or {}).get("visits", [])[:200])
 
 
 @app.route("/internal")

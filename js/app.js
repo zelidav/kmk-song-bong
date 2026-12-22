@@ -5,6 +5,7 @@
   var API = window.KMK_API;
   var PAGE = document.body.dataset.page;          // "progress" or "internal"
   var KEY = 'kmk-key', NAME = 'kmk-name';
+  var OPEN = PAGE === 'progress';                 // no key on the partner checklist
   var $ = function (id) { return document.getElementById(id); };
   var lock = $('lock'), app = $('app'), view = $('view'), whoBox = $('who');
   var key = get(KEY), me = get(NAME);
@@ -70,7 +71,7 @@
     var d = new Date(at);
     return isNaN(d) ? '' : d.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   }
-  var SIDE = { partner: 'partner key', team: 'team key' };
+  var SIDE = { partner: '', team: 'team key' };
   function stamp(by, at, role) { return by ? by + (SIDE[role] ? ' (' + SIDE[role] + ')' : '') + ' \u00b7 ' + when(at) : ''; }
   var toastTimer;
   function toast(msg) {
@@ -271,8 +272,17 @@
           ])])
         ])
       ]),
-      leadsPanel(data.leads || []), tablePanel(d.numbers), logPanel(d.log)
+      leadsPanel(data.leads || []), visitsPanel(data.visits || []), tablePanel(d.numbers), logPanel(d.log)
     ]);
+  }
+  function visitsPanel(v) {
+    var kids = [h('div', { class: 'panel-h' }, [h('h2', { text: 'Who opened the checklist' }), h('span', { class: 'count', text: v.length + (v.length === 1 ? ' visit' : ' visits') })])];
+    if (!v.length) kids.push(h('p', { class: 'hint', text: 'Nobody has opened the partner checklist yet. Each person gives an email or a phone number, and it is listed here.' }));
+    else kids.push(h('div', { class: 'scroll' }, [h('table', { class: 'lineup' }, [
+      h('thead', {}, [h('tr', {}, ['When', 'Email or phone'].map(function (c) { return h('th', { scope: 'col', text: c }); }))]),
+      h('tbody', {}, v.map(function (x) { return h('tr', {}, [h('td', { text: when(x.at) }), h('td', { text: x.contact })]); }))
+    ])]));
+    return h('section', { class: 'panel wide' }, kids);
   }
   function leadsPanel(leads) {
     var WANT = { pipe: 'The pipe', beaker: 'The beaker', membership: 'The membership', all: 'All of it' };
@@ -334,6 +344,7 @@
   /* ---- signing in and out ---- */
   function signOut(msg) {
     key = ''; set(KEY, ''); data = null; agreement = null; last = ''; tab = 'main';
+    if (OPEN && msg !== undefined && msg === '' && data === null && arguments.length && signOut.byUser) { me = ''; set(NAME, ''); }
     view.textContent = ''; app.hidden = true; whoBox.hidden = true; lock.hidden = false;
     $('lock-err').textContent = msg || '';
     var b = $('lock-btn'); b.disabled = false; b.textContent = 'Open';
@@ -341,16 +352,28 @@
   }
   $('lock-form').addEventListener('submit', function (e) {
     e.preventDefault();
-    var k = $('k-key').value.trim(), n = $('k-name').value.trim();
-    if (!k || !n) { $('lock-err').textContent = 'Enter the key and your name.'; return; }
-    key = k; me = n; set(KEY, k); set(NAME, n);
-    $('k-key').value = '';
-    var b = $('lock-btn'); b.disabled = true; b.textContent = 'Opening\u2026';
-    load().then(function () { b.disabled = false; b.textContent = 'Open'; });
+    var kEl = $('k-key'), k = kEl ? kEl.value.trim() : key, n = $('k-name').value.trim();
+    var b = $('lock-btn');
+    function open() { b.disabled = true; b.textContent = 'Opening\u2026'; return load().then(function () { b.disabled = false; b.textContent = 'Open'; }); }
+    if (!OPEN) {
+      if (!k || !n) { $('lock-err').textContent = 'Enter the key and your name.'; return; }
+      key = k; me = n; set(KEY, k); set(NAME, n); kEl.value = '';
+      return open();
+    }
+    /* the partner checklist: no key, just an email or a phone number, logged by the service */
+    var digits = n.replace(/\D/g, '').length;
+    if (!(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(n) || (/^\+?[0-9(][0-9 ().-]+$/.test(n) && digits >= 7 && digits <= 15))) {
+      $('lock-err').textContent = 'Enter an email address or a phone number.'; return;
+    }
+    b.disabled = true;
+    fetch(API + '/enter', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contact: n, page: PAGE }) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || !j.ok) throw new Error(j.error || 'That did not go through. Try again.'); }); })
+      .then(function () { me = n; set(NAME, n); return open(); })
+      .catch(function (err) { b.disabled = false; $('lock-err').textContent = err.message; });
   });
-  $('signout').addEventListener('click', function () { signOut(''); });
+  $('signout').addEventListener('click', function () { signOut.byUser = true; signOut(''); signOut.byUser = false; });
 
-  if (key && me) load(); else signOut('');
+  if ((key || OPEN) && me) load(); else signOut('');
   timer = setInterval(function () { if (key && data && !document.hidden) load(true); }, 8000);
   document.addEventListener('visibilitychange', function () { if (key && data && !document.hidden) load(true); });
 })();
