@@ -44,6 +44,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
 @keyframes boxdrift{from{transform:translate3d(0,0,0)}to{transform:translate3d(-240px,-200px,0)}}
 .lhero .wrap{display:grid;grid-template-columns:1.2fr .8fr;gap:48px;align-items:center}
 .lhero h1{margin:0 0 32px;font-family:var(--display);font-weight:900;text-transform:uppercase;font-size:clamp(72px,14vw,184px);line-height:.84;letter-spacing:-.03em;color:var(--yellow);text-shadow:6px 6px 0 var(--ink)}
+.lhero h1.long{font-size:clamp(44px,9.5vw,128px);line-height:.9}
 .lhero .lede{max-width:46ch;font-size:19px;line-height:1.5;margin:0 0 32px;font-weight:600}
 .cta{display:flex;flex-wrap:wrap;gap:16px}
 .record{position:relative;width:100%;max-width:440px;margin:0 auto;aspect-ratio:1;border-radius:50%;border:6px solid var(--white);
