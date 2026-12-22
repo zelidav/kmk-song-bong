@@ -374,9 +374,9 @@
 
   var m = /^#p=([A-Za-z0-9_.-]+)$/.exec(location.hash);
   if (m) {                                          // arrived from the emailed link
-    pass = m[1]; key = ''; set(KEY, ''); set(PASS, pass);
+    pass = m[1]; key = ''; set(KEY, '');
     try { history.replaceState(null, '', location.pathname); } catch (e) {}
-    api('/check').then(function (j) { me = j.contact || me || 'Team'; set(NAME, me); return load(); })
+    api('/exchange', {}).then(function (j) { pass = j.token; set(PASS, pass); me = j.contact || me || 'Team'; set(NAME, me); return load(); })
       .catch(function () { signOut('That link has ended or is not on the list. Enter your email again.'); });
   } else if ((key || pass) && me) load(); else signOut('');
   timer = setInterval(function () { if ((key || pass) && data && !document.hidden) load(true); }, 8000);

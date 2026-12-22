@@ -190,8 +190,8 @@ PARTNER_ALLOW = _list("PARTNER_ALLOW") | TEAM_ALLOW   # may open the partner che
 _PASS_SECRET = hmac.new(os.environ.get("TEAM_KEY", "").encode(), b"kmk-pass-v1", hashlib.sha256).digest()
 
 
-def make_pass(contact, scope, days=30):
-    body_ = base64.urlsafe_b64encode(json.dumps({"c": contact, "s": scope, "e": int(time.time()) + days * 86400}).encode()).decode().rstrip("=")
+def make_pass(contact, scope, days=30.0):
+    body_ = base64.urlsafe_b64encode(json.dumps({"c": contact, "s": scope, "e": int(time.time() + days * 86400)}).encode()).decode().rstrip("=")
     return body_ + "." + hmac.new(_PASS_SECRET, body_.encode(), hashlib.sha256).hexdigest()
 
 
@@ -204,7 +204,7 @@ def read_pass(token):
         d = json.loads(base64.urlsafe_b64decode(body_ + "=" * (-len(body_) % 4)))
         if d["e"] < time.time():
             return None
-        allowed = TEAM_ALLOW if d["s"] == "team" else PARTNER_ALLOW
+        allowed = TEAM_ALLOW if d["s"] in ("team", "team-link") else PARTNER_ALLOW
         return (d["c"], d["s"]) if _norm(d["c"]) in allowed else None
     except Exception:
         return None
@@ -214,7 +214,7 @@ def gate(*allowed):
     r = role()
     if r is None and not request.headers.get("X-Key"):
         p = read_pass(request.headers.get("X-Pass"))
-        if p:
+        if p and p[1] != "team-link":               # an emailed link is only good for /exchange
             r = p[1]
             request.environ["kmk.contact"] = p[0]
     if r is None:
@@ -472,7 +472,23 @@ def shared_view(doc, r):
     return jsonify(ok=True, role=r, doc=doc, agreement_released=released(), mockups=(mocks or {}).get("items", []))
 
 
+_links = {}
+
+
+def _link_allowed(to):
+    """One sign-in email per address every 5 minutes, 20 an hour in all."""
+    t = time.time()
+    for k in [k for k, v in _links.items() if t - v > 3600]:
+        _links.pop(k, None)
+    if t - _links.get(to, 0) < 300 or len(_links) >= 20:
+        return False
+    _links[to] = t
+    return True
+
+
 def _email_link(to, token):
+    if not _link_allowed(to):
+        return
     if not RESEND_API_KEY:
         print("[enter] no RESEND_API_KEY; sign-in link not sent")
         return
@@ -480,13 +496,22 @@ def _email_link(to, token):
     msg = {"from": LEAD_FROM, "to": [to], "subject": "Your Song Bong sign-in link",
            "html": '<div style="font-family:Arial,Helvetica,sans-serif;max-width:520px"><p style="font-size:16px">Open the Song Bong internal tracker:</p>'
                    '<p><a href="%s" style="display:inline-block;background:#DA2342;color:#fff;font-weight:bold;padding:12px 20px;text-decoration:none">Open the tracker</a></p>'
-                   '<p style="font-size:13px;color:#555">The link works for 30 days on any device you open it on. If you did not ask for it, ignore this email.</p></div>' % link}
+                   '<p style="font-size:13px;color:#555">The link works for 30 minutes. Opening it signs this device in for 30 days. If you did not ask for it, ignore this email.</p></div>' % link}
     req = urllib.request.Request("https://api.resend.com/emails", data=json.dumps(msg).encode(), method="POST",
                                  headers={"Authorization": "Bearer " + RESEND_API_KEY, "Content-Type": "application/json", "User-Agent": "Mozilla/5.0 (kmk-song-bong)"})
     try:
         urllib.request.urlopen(req, timeout=15).close()
     except Exception as err:
         print("[enter] sign-in link not sent: %s" % err)
+
+
+@app.route("/exchange", methods=["POST"])
+def exchange():
+    """Trade the short-lived emailed link for this device's 30-day pass."""
+    p = read_pass(request.headers.get("X-Pass"))
+    if not p or p[1] != "team-link":
+        return nothing(401)
+    return jsonify(ok=True, token=make_pass(p[0], "team"), contact=p[0])
 
 
 @app.route("/enter", methods=["POST"])
@@ -512,7 +537,7 @@ def enter():
         print("[enter] a sign-in try was not logged")
     if page == "internal":
         if listed and "@" in key_:
-            _email_link(key_, make_pass(key_, "team"))
+            _email_link(key_, make_pass(key_, "team-link", days=30 / 1440))
         return jsonify(ok=True, sent=True)            # same answer either way, so the list cannot be probed
     if not listed:
         raise Refused("That email or number is not on the list. Ask David to add you.", 403)
