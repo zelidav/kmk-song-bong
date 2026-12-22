@@ -143,6 +143,8 @@ def role():
         cutoff = time.time() - 600
         for k in [k for k, v in _fails.items() if not v or v[-1] < cutoff]:
             _fails.pop(k, None)
+        for k in list(_fails)[:max(0, len(_fails) - 5000)]:     # still over the cap: drop the oldest
+            _fails.pop(k, None)
     return None
 
 
