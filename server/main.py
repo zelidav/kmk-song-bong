@@ -342,7 +342,12 @@ def waitlist():
             break
         time.sleep(0.15)
     else:
-        print("[waitlist] LEAD NOT SAVED: %s" % json.dumps(lead))
+        # Busy list: keep the inquiry in its own private object so it is not lost. Details stay out of the logs.
+        try:
+            kept = store.put("leads-failed-%s.json" % lead["id"], lead, 0)
+        except Exception:
+            kept = False
+        print("[waitlist] lead %s not added to the list; %s" % (lead["id"], "kept as leads-failed object" if kept else "NOT KEPT"))
         raise Refused("That didn't go through. Try again, or email info@jeromebakerny.com.", 503)
     if _email_lead(lead):
         def mark(doc):
