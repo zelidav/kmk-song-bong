@@ -264,7 +264,8 @@ def health():
 _sends = {}
 _all_sends = []
 EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+")
-MAX_PER_HOUR = 120      # every sender together, per instance: caps stored rows and emails
+MAX_EMAILS_PER_HOUR = 120   # every sender together, per instance. Past this, inquiries are still saved, the email notice is skipped
+MAX_SAVES_PER_HOUR = 1000   # hard ceiling on stored inquiries per instance per hour
 MAX_LEADS = 5000        # the list on /internal; past this, new ones are still kept, each in its own object
 
 
@@ -279,22 +280,28 @@ def _net(ip):
 
 def _too_many(ip):
     t = time.time()
-    _all_sends[:] = [x for x in _all_sends if t - x < 3600]
-    if len(_all_sends) >= MAX_PER_HOUR:
-        return True
     key = _net(ip)
     hits = [x for x in _sends.get(key, []) if t - x < 600]
     if len(hits) >= 8:
         return True
     hits.append(t)
     _sends[key] = hits
-    _all_sends.append(t)
     if len(_sends) > 5000:
         for k in [k for k, v in _sends.items() if not v or t - v[-1] >= 600]:
             _sends.pop(k, None)
         for k in list(_sends)[:max(0, len(_sends) - 5000)]:
             _sends.pop(k, None)
     return False
+
+
+def _budget():
+    """Counted only for inquiries that passed every check. Returns 'full', 'quiet' (save, no email) or 'ok'."""
+    t = time.time()
+    _all_sends[:] = [x for x in _all_sends if t - x < 3600]
+    if len(_all_sends) >= MAX_SAVES_PER_HOUR:
+        return "full"
+    _all_sends.append(t)
+    return "quiet" if len(_all_sends) > MAX_EMAILS_PER_HOUR else "ok"
 
 
 def _email_lead(lead):
@@ -347,6 +354,9 @@ def waitlist():
     interest = str(d.get("interest") or "")
     if interest not in INTERESTS:
         raise Refused("Pick what you are after.")
+    budget = _budget()
+    if budget == "full":
+        raise Refused("The list is very busy right now. Try again in a little while.", 429)
     lead = {
         "id": new_id(), "at": now(), "name": text(d, "name", 120), "email": email, "interest": interest,
         "age_confirmed": True, "campaign": text(d, "campaign", 80), "subject": text(d, "subject", 80),
@@ -376,7 +386,9 @@ def waitlist():
         print("[waitlist] lead %s not added to the list; %s" % (lead["id"], "kept as its own object" if kept else "NOT KEPT"))
         if not kept:
             raise Refused("That didn't go through. Try again, or email info@jeromebakerny.com.", 503)
-    if _email_lead(lead):
+    if budget == "quiet":
+        print("[waitlist] lead %s saved; hourly email cap reached, no notice sent" % lead["id"])
+    elif _email_lead(lead):
         def mark(doc):
             for x in doc["leads"]:
                 if x["id"] == lead["id"]:
