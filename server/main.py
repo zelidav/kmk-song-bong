@@ -34,6 +34,8 @@ import hmac
 import json
 import os
 import html
+import ipaddress
+import re
 import time
 import urllib.request
 import uuid
@@ -260,17 +262,37 @@ def health():
 
 # ── the landing page's waitlist form: no key, write only ──
 _sends = {}
+_all_sends = []
+EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+")
+MAX_PER_HOUR = 120      # every sender together, per instance: caps stored rows and emails
+MAX_LEADS = 5000        # the list on /internal; past this, new ones are still kept, each in its own object
+
+
+def _net(ip):
+    """One home or phone connection is a whole IPv6 /64, so count it as one sender."""
+    try:
+        a = ipaddress.ip_address(ip)
+        return str(ipaddress.ip_network("%s/64" % ip, strict=False)) if a.version == 6 else ip
+    except ValueError:
+        return ip
 
 
 def _too_many(ip):
     t = time.time()
-    hits = [x for x in _sends.get(ip, []) if t - x < 600]
+    _all_sends[:] = [x for x in _all_sends if t - x < 3600]
+    if len(_all_sends) >= MAX_PER_HOUR:
+        return True
+    key = _net(ip)
+    hits = [x for x in _sends.get(key, []) if t - x < 600]
     if len(hits) >= 8:
         return True
     hits.append(t)
-    _sends[ip] = hits
+    _sends[key] = hits
+    _all_sends.append(t)
     if len(_sends) > 5000:
-        for k in list(_sends)[:len(_sends) - 2500]:
+        for k in [k for k, v in _sends.items() if not v or t - v[-1] >= 600]:
+            _sends.pop(k, None)
+        for k in list(_sends)[:max(0, len(_sends) - 5000)]:
             _sends.pop(k, None)
     return False
 
@@ -318,7 +340,7 @@ def waitlist():
     if _too_many(_ip()):
         raise Refused("That's a lot of sends. Give it a few minutes.", 429)
     email = text(d, "email", 160)
-    if "@" not in email or "." not in email.split("@")[-1] or " " in email:
+    if not EMAIL_RE.fullmatch(email):
         raise Refused("That email address does not look right.")
     if str(d.get("age_confirmed") or "").strip().lower() not in ("yes", "true", "1", "on"):
         raise Refused("You have to be 21 or older to join the list.")
@@ -333,22 +355,27 @@ def waitlist():
         "utm": {k: text(d, k, 120) for k in ("utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term") if d.get(k)},
         "emailed": False,
     }
+    listed = False
     for _ in range(6):
         doc, gen = store.get("leads.json")
         doc = doc or {"leads": []}
+        if len(doc["leads"]) >= MAX_LEADS:
+            break                                     # list is full: kept in its own object below
         doc["leads"].insert(0, lead)
         doc["updated_at"] = now()
         if store.put("leads.json", doc, gen):
+            listed = True
             break
         time.sleep(0.15)
-    else:
-        # Busy list: keep the inquiry in its own private object so it is not lost. Details stay out of the logs.
+    if not listed:
+        # Keep the inquiry in its own private object so it is not lost. Details stay out of the logs.
         try:
             kept = store.put("leads-failed-%s.json" % lead["id"], lead, 0)
         except Exception:
             kept = False
-        print("[waitlist] lead %s not added to the list; %s" % (lead["id"], "kept as leads-failed object" if kept else "NOT KEPT"))
-        raise Refused("That didn't go through. Try again, or email info@jeromebakerny.com.", 503)
+        print("[waitlist] lead %s not added to the list; %s" % (lead["id"], "kept as its own object" if kept else "NOT KEPT"))
+        if not kept:
+            raise Refused("That didn't go through. Try again, or email info@jeromebakerny.com.", 503)
     if _email_lead(lead):
         def mark(doc):
             for x in doc["leads"]:

@@ -257,7 +257,7 @@
       h('tbody', {}, leads.map(function (l) {
         var src = (l.utm && l.utm.utm_source) ? l.utm.utm_source + (l.utm.utm_medium ? ' / ' + l.utm.utm_medium : '') : (l.referrer || 'Direct');
         return h('tr', {}, [h('td', { text: when(l.at) }), h('td', { text: l.name || '\u2014' }),
-          h('td', {}, [h('a', { href: 'mailto:' + l.email, text: l.email })]), h('td', { text: WANT[l.interest] || l.interest }),
+          h('td', {}, [h('a', { href: 'mailto:' + encodeURIComponent(l.email).replace(/%40/g, '@'), text: l.email })]), h('td', { text: WANT[l.interest] || l.interest }),
           h('td', { text: src + (l.emailed ? '' : ' (email notice not sent)') })]);
       }))
     ])]));
