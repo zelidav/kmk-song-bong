@@ -23,9 +23,10 @@ GitHub Pages (this repo, public)           Cloud Run: kmk-song-bong (project jbd
   progress/, internal/  empty shells  ──►   partner key: /shared, /agreement once released
   js/app.js           draws what the        team key:    everything, plus /internal/*
                       service returns       no key or a wrong key: empty 401
+                                            POST /waitlist takes no key and only writes
                                                   │
                                             gs://jbd-glass-kmk-song-bong  (private)
-                                              shared.json  internal.json  agreement.json  settings.json
+                                              shared.json  internal.json  agreement.json  settings.json  leads.json
 ```
 
 CORS on the service allows `https://kmk.cannacrypted.com` only. Both keys are in the
@@ -81,10 +82,10 @@ Events, all with `campaign: song-bong-kmk`:
 
 ## Waitlist
 
-Posts JSON to the JB app's lead list, `https://jbcustomer.cannacrypted.com/api/leads` (jbd-glass), the same flow as `/join/`.
+Standalone: the form posts JSON to this site's own service, `POST /waitlist` on Cloud Run `kmk-song-bong`. Nothing goes to the Jerome Baker app.
 Fields: `name`, `email`, `interest`, `age_confirmed`, `lead_type: b2c`, `subject: Song Bong waitlist`, `campaign: song-bong-kmk`, `source_page`, `referrer`, `utm_*`, `submitted_at`.
 
-**Needs checking before it works:** `/api/leads` must allow the origin `https://kmk.cannacrypted.com` (CORS) and accept the extra fields.
+Each inquiry is saved to `leads.json` in the private bucket first, then emailed to the address in the service's `LEAD_TO` env var (reply-to is the person who wrote). The list shows on `/internal/` under Waitlist, team key only.
 
 ## Deploy
 

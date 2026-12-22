@@ -24,12 +24,18 @@ Routes (X-Key header on all of them)
   POST /internal/row          team only: add or edit a tracker row
   POST /internal/row/delete   team only
   POST /internal/release      team only: show or hide the agreement for partners
+
+One route takes no key: POST /waitlist, the landing page's form. It only writes.
+The inquiry is saved to leads.json first, then emailed to LEAD_TO. The list is
+readable only with the team key, on /internal.
 """
 import datetime
 import hmac
 import json
 import os
+import html
 import time
+import urllib.request
 import uuid
 
 from flask import Flask, request, jsonify, make_response
@@ -42,6 +48,10 @@ if min(len(PARTNER_KEY), len(TEAM_KEY)) < 20 or PARTNER_KEY == TEAM_KEY:
     raise SystemExit("PARTNER_KEY and TEAM_KEY must be two different keys of 20 characters or more.")
 ORIGINS = [o.strip() for o in os.environ.get("ALLOWED_ORIGINS", "https://kmk.cannacrypted.com").split(",") if o.strip()]
 STATUSES = ["Not started", "In progress", "Waiting on KMK", "Done"]
+INTERESTS = {"pipe": "The pipe", "beaker": "The beaker", "membership": "The membership", "all": "All of it"}
+LEAD_TO = [a.strip() for a in os.environ.get("LEAD_TO", "").split(",") if a.strip()]
+LEAD_FROM = os.environ.get("LEAD_FROM", "Song Bong <songbong@cannacrypted.com>")
+RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "")
 LOG_MAX = 100
 
 
@@ -248,6 +258,104 @@ def health():
     return nothing(204)
 
 
+# ── the landing page's waitlist form: no key, write only ──
+_sends = {}
+
+
+def _too_many(ip):
+    t = time.time()
+    hits = [x for x in _sends.get(ip, []) if t - x < 600]
+    if len(hits) >= 8:
+        return True
+    hits.append(t)
+    _sends[ip] = hits
+    if len(_sends) > 5000:
+        for k in list(_sends)[:len(_sends) - 2500]:
+            _sends.pop(k, None)
+    return False
+
+
+def _email_lead(lead):
+    """Tell the team. The inquiry is already saved, so a failure here loses a notice, not a lead."""
+    if not (RESEND_API_KEY and LEAD_TO):
+        print("[waitlist] lead %s saved; no email sent (RESEND_API_KEY or LEAD_TO unset)" % lead["id"])
+        return False
+    e = html.escape
+    rows = "".join(
+        '<tr><td style="padding:6px 16px 6px 0;font-size:11px;letter-spacing:.12em;text-transform:uppercase;'
+        'color:#555;font-weight:bold;white-space:nowrap;vertical-align:top">%s</td>'
+        '<td style="padding:6px 0;font-size:15px;color:#0a0a0a">%s</td></tr>' % (e(k), e(str(v)))
+        for k, v in (("Name", lead["name"]), ("Email", lead["email"]), ("After", INTERESTS[lead["interest"]]),
+                     ("21 or older", "Confirmed"), ("Campaign", lead["campaign"]), ("Page", lead["source_page"]),
+                     ("Came from", lead["referrer"]), ("UTM", ", ".join("%s=%s" % kv for kv in lead["utm"].items())),
+                     ("When", lead["at"])) if v)
+    body = {
+        "from": LEAD_FROM, "to": LEAD_TO, "reply_to": lead["email"],
+        "subject": "Song Bong waitlist: %s (%s)" % (lead["name"] or lead["email"], INTERESTS[lead["interest"]]),
+        "html": '<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px">'
+                '<p style="font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#DA2342;font-weight:bold;margin:0 0 4px">'
+                'Song Bong waitlist</p><p style="font-size:22px;font-weight:bold;margin:0 0 12px">%s</p>'
+                '<table cellpadding="0" cellspacing="0" border="0">%s</table>'
+                '<p style="font-size:13px;color:#555;margin:16px 0 0">Reply to this email to write back to them. '
+                'The full list is on kmk.cannacrypted.com/internal/.</p></div>' % (e(lead["name"] or lead["email"]), rows),
+    }
+    req = urllib.request.Request("https://api.resend.com/emails", data=json.dumps(body).encode(), method="POST",
+                                 headers={"Authorization": "Bearer " + RESEND_API_KEY, "Content-Type": "application/json",
+                                          "User-Agent": "Mozilla/5.0 (kmk-song-bong)"})
+    try:
+        with urllib.request.urlopen(req, timeout=15) as r:
+            return 200 <= r.status < 300
+    except Exception as err:
+        print("[waitlist] lead %s SAVED but the email failed: %s" % (lead["id"], err))
+        return False
+
+
+@app.route("/waitlist", methods=["POST"])
+def waitlist():
+    d = body()
+    if str(d.get("_honey") or "").strip():
+        return jsonify(ok=True)                      # a bot filled the hidden field: say thanks, keep nothing
+    if _too_many(_ip()):
+        raise Refused("That's a lot of sends. Give it a few minutes.", 429)
+    email = text(d, "email", 160)
+    if "@" not in email or "." not in email.split("@")[-1] or " " in email:
+        raise Refused("That email address does not look right.")
+    if str(d.get("age_confirmed") or "").strip().lower() not in ("yes", "true", "1", "on"):
+        raise Refused("You have to be 21 or older to join the list.")
+    interest = str(d.get("interest") or "")
+    if interest not in INTERESTS:
+        raise Refused("Pick what you are after.")
+    lead = {
+        "id": new_id(), "at": now(), "name": text(d, "name", 120), "email": email, "interest": interest,
+        "age_confirmed": True, "campaign": text(d, "campaign", 80), "subject": text(d, "subject", 80),
+        "lead_type": text(d, "lead_type", 20), "source_page": text(d, "source_page", 300),
+        "referrer": text(d, "referrer", 300), "submitted_at": text(d, "submitted_at", 40),
+        "utm": {k: text(d, k, 120) for k in ("utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term") if d.get(k)},
+        "emailed": False,
+    }
+    for _ in range(6):
+        doc, gen = store.get("leads.json")
+        doc = doc or {"leads": []}
+        doc["leads"].insert(0, lead)
+        doc["updated_at"] = now()
+        if store.put("leads.json", doc, gen):
+            break
+        time.sleep(0.15)
+    else:
+        print("[waitlist] LEAD NOT SAVED: %s" % json.dumps(lead))
+        raise Refused("That didn't go through. Try again, or email info@jeromebakerny.com.", 503)
+    if _email_lead(lead):
+        def mark(doc):
+            for x in doc["leads"]:
+                if x["id"] == lead["id"]:
+                    x["emailed"] = True
+        try:
+            mutate("leads.json", mark)
+        except Refused:
+            pass
+    return jsonify(ok=True)
+
+
 # ── both keys ──
 @app.route("/check")
 def check():
@@ -292,7 +400,9 @@ def agreement():
 # ── team key only ──
 def internal_view(doc):
     settings, _ = store.get("settings.json")
-    return jsonify(ok=True, role="team", doc=doc, statuses=STATUSES, settings=settings or {})
+    leads, _ = store.get("leads.json")
+    return jsonify(ok=True, role="team", doc=doc, statuses=STATUSES, settings=settings or {},
+                   leads=(leads or {}).get("leads", []))
 
 
 @app.route("/internal")

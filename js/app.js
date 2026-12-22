@@ -245,8 +245,23 @@
           ])])
         ])
       ]),
-      tablePanel(d.numbers), logPanel(d.log)
+      leadsPanel(data.leads || []), tablePanel(d.numbers), logPanel(d.log)
     ]);
+  }
+  function leadsPanel(leads) {
+    var WANT = { pipe: 'The pipe', beaker: 'The beaker', membership: 'The membership', all: 'All of it' };
+    var kids = [h('div', { class: 'panel-h' }, [h('h2', { text: 'Waitlist' }), h('span', { class: 'count', text: leads.length + (leads.length === 1 ? ' inquiry' : ' inquiries') })])];
+    if (!leads.length) kids.push(h('p', { class: 'hint', text: 'Nobody has joined from the landing page yet. Each inquiry is emailed as it arrives and listed here.' }));
+    else kids.push(h('div', { class: 'scroll' }, [h('table', { class: 'lineup' }, [
+      h('thead', {}, [h('tr', {}, ['When', 'Name', 'Email', 'After', 'Came from'].map(function (c) { return h('th', { scope: 'col', text: c }); }))]),
+      h('tbody', {}, leads.map(function (l) {
+        var src = (l.utm && l.utm.utm_source) ? l.utm.utm_source + (l.utm.utm_medium ? ' / ' + l.utm.utm_medium : '') : (l.referrer || 'Direct');
+        return h('tr', {}, [h('td', { text: when(l.at) }), h('td', { text: l.name || '\u2014' }),
+          h('td', {}, [h('a', { href: 'mailto:' + l.email, text: l.email })]), h('td', { text: WANT[l.interest] || l.interest }),
+          h('td', { text: src + (l.emailed ? '' : ' (email notice not sent)') })]);
+      }))
+    ])]));
+    return h('section', { class: 'panel wide' }, kids);
   }
 
   /* The draft arrives as HTML. Rebuild it from plain tags only: no attributes, no scripts, no links. */

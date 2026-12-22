@@ -129,7 +129,7 @@
 (function () {
   /* ---- config ---- */
   var GA_ID = 'G-0XBD57ESG6';   // same GA4 property as jeromebaker.com; filter this page by hostname
-  var LEADS = 'https://jbcustomer.cannacrypted.com/api/leads';
+  var LEADS = 'https://kmk-song-bong-804083036164.us-east1.run.app/waitlist';   // this site's own service; inquiries are emailed to the team
   var CAMPAIGN = 'song-bong-kmk';
 
   /* ---- tracking: GA4, skipped for Global Privacy Control / Do Not Track ---- */
@@ -175,7 +175,7 @@
     ['how', 'pieces', 'list'].forEach(function (id) { io.observe(document.getElementById(id)); });
   }
 
-  /* ---- waitlist form: same lead flow as jeromebaker.com /join/ ---- */
+  /* ---- waitlist form: posts to this site's own service, nothing else ---- */
   var q = new URLSearchParams(location.search);
   var UTM = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
   try { UTM.forEach(function (k) { if (q.get(k) && !sessionStorage.getItem('jb-' + k)) sessionStorage.setItem('jb-' + k, q.get(k)); }); } catch (e) {}
@@ -198,8 +198,6 @@
       email: fd.get('email'),
       interest: fd.get('interest'),
       age_confirmed: 'yes',
-      age_21: true,                          // the name /api/leads checks today; same answer as age_confirmed
-      interests: [fd.get('interest')],       // the list /api/leads reads today; same answer as interest
       lead_type: 'b2c',
       subject: 'Song Bong waitlist',
       campaign: CAMPAIGN,
