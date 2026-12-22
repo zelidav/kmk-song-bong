@@ -143,8 +143,9 @@ body.app{background:var(--gray)}
 .items li:first-child{border-top:0}
 .items .chk{margin:0;font-size:16px;min-height:32px}
 .items .done .t{text-decoration:line-through;text-decoration-thickness:2px;opacity:.7}
-.items input.t{flex:1 1 auto;min-width:0;min-height:40px;border:2px solid transparent;padding:6px 8px;margin:-8px 0;background:transparent}
-.items input.t:hover,.items input.t:focus{border-color:var(--ink);background:var(--white)}
+.items textarea.t{flex:1 1 auto;min-width:0;min-height:40px;border:2px solid transparent;border-radius:0;padding:6px 8px;margin:-8px 0;background:transparent;font:600 16px/1.4 var(--body);color:var(--ink);resize:none;overflow:hidden;display:block}
+.items textarea.t:hover,.items textarea.t:focus{border-color:var(--ink);background:var(--white);outline:3px solid var(--yellow);outline-offset:0}
+.items textarea.t:hover:not(:focus){outline:0}
 .items div.chk{align-items:center;cursor:default}
 .meta{font-family:var(--mono);font-weight:700;font-size:11px;letter-spacing:.06em;color:#555;margin:4px 0 0 36px}
 .add{display:flex;gap:8px;margin-top:16px}
@@ -212,7 +213,7 @@ body.app{background:var(--gray)}
   .tracker td{border:0;padding:4px 0;text-align:left!important}
   .tracker td[data-l]::before{content:attr(data-l);display:block;font-family:var(--mono);font-weight:700;font-size:11px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:4px}
   .tracker tfoot td{background:none;border:0}
-  .tracker tbody input,.items input.t{border-color:var(--ink);background:var(--white)}
-  .items input.t{margin:0}
+  .tracker tbody input,.items textarea.t{border-color:var(--ink);background:var(--white)}
+  .items textarea.t{margin:0}
   .tracker tfoot tr{border-bottom:0}
 }

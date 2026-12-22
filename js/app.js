@@ -58,6 +58,7 @@
     for (k in props || {}) {
       if (k === 'text') el.textContent = props[k];
       else if (k === 'style') el.style.cssText = props[k];
+      else if (k === 'value') el.value = props[k];
       else if (k === 'on') for (var ev in props.on) el.addEventListener(ev, props.on[ev]);
       else if (props[k] !== false && props[k] != null) el.setAttribute(k, props[k] === true ? '' : props[k]);
     }
@@ -85,7 +86,7 @@
   /* ---- drawing ---- */
   function typing() {
     var a = document.activeElement;
-    return a && view.contains(a) && (a.type === 'text') && a.dataset.dirty === '1';
+    return a && view.contains(a) && (a.type === 'text' || a.type === 'textarea') && a.dataset.dirty === '1';
   }
   function render() {
     if (!data) return;
@@ -96,10 +97,16 @@
     view.appendChild(head());
     var tabs = tabBar(); if (tabs) view.appendChild(tabs);
     view.appendChild(tab === 'agreement' ? agreementView() : (PAGE === 'internal' ? internalView() : sharedView()));
+    view.querySelectorAll('textarea.t').forEach(fit);
     if (fid) { var again = view.querySelector('[data-fid="' + fid + '"]'); if (again) again.focus({ preventScroll: true }); }
     window.scrollTo(0, y);
   }
-  view.addEventListener('input', function (e) { if (e.target.type === 'text') e.target.dataset.dirty = '1'; });
+  function fit(t) { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }
+  view.addEventListener('input', function (e) {
+    if (e.target.type === 'text' || e.target.type === 'textarea') e.target.dataset.dirty = '1';
+    if (e.target.type === 'textarea') fit(e.target);
+  });
+  window.addEventListener('resize', function () { view.querySelectorAll('textarea.t').forEach(fit); });
   view.addEventListener('focusout', function () { setTimeout(function () { if (pending) render(); }, 0); });
 
   function head() {
@@ -128,8 +135,8 @@
       var box = h('input', { type: 'checkbox', checked: it.done, 'data-fid': 'c-' + it.id, 'aria-label': editable ? it.text : null,
         on: { change: function () { send(base + '/tick', { list: lst.id, id: it.id, done: this.checked }); } } });
       var words = editable
-        ? h('input', { class: 't', type: 'text', value: it.text, 'data-fid': 't-' + it.id, 'aria-label': 'Item text', maxlength: 300,
-            on: { change: function () { this.dataset.dirty = ''; if (this.value.trim() && this.value.trim() !== it.text) send('/internal/item', { list: lst.id, id: it.id, text: this.value }); else { this.value = it.text; } } } })
+        ? h('textarea', { class: 't', rows: 1, value: it.text, 'data-fid': 't-' + it.id, 'aria-label': 'Item text', maxlength: 300,
+            on: { keydown: function (e) { if (e.key === 'Enter') { e.preventDefault(); this.blur(); } }, change: function () { this.dataset.dirty = ''; if (this.value.trim() && this.value.trim() !== it.text) send('/internal/item', { list: lst.id, id: it.id, text: this.value }); else { this.value = it.text; } } } })
         : h('span', { class: 't', text: it.text });
       var meta = stamp(it.by, it.at, it.role);
       return h('li', { class: it.done ? 'done' : null }, [
