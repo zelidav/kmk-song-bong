@@ -198,6 +198,8 @@
       email: fd.get('email'),
       interest: fd.get('interest'),
       age_confirmed: 'yes',
+      age_21: true,                          // the name /api/leads checks today; same answer as age_confirmed
+      interests: [fd.get('interest')],       // the list /api/leads reads today; same answer as interest
       lead_type: 'b2c',
       subject: 'Song Bong waitlist',
       campaign: CAMPAIGN,

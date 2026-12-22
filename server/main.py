@@ -38,6 +38,8 @@ app = Flask(__name__)
 
 PARTNER_KEY = os.environ["PARTNER_KEY"]
 TEAM_KEY = os.environ["TEAM_KEY"]
+if min(len(PARTNER_KEY), len(TEAM_KEY)) < 20 or PARTNER_KEY == TEAM_KEY:
+    raise SystemExit("PARTNER_KEY and TEAM_KEY must be two different keys of 20 characters or more.")
 ORIGINS = [o.strip() for o in os.environ.get("ALLOWED_ORIGINS", "https://kmk.cannacrypted.com").split(",") if o.strip()]
 STATUSES = ["Not started", "In progress", "Waiting on KMK", "Done"]
 LOG_MAX = 100
@@ -119,7 +121,8 @@ _fails = {}
 
 
 def _ip():
-    return (request.headers.get("X-Forwarded-For", "").split(",")[0].strip() or request.remote_addr or "")
+    # Cloud Run's front end appends the address it saw; anything left of that is the caller's own claim.
+    return (request.headers.get("X-Forwarded-For", "").split(",")[-1].strip() or request.remote_addr or "")
 
 
 def role():
@@ -137,7 +140,9 @@ def role():
     recent.append(time.time())
     _fails[ip] = recent
     if len(_fails) > 5000:
-        _fails.clear()
+        cutoff = time.time() - 600
+        for k in [k for k, v in _fails.items() if not v or v[-1] < cutoff]:
+            _fails.pop(k, None)
     return None
 
 
@@ -194,7 +199,7 @@ def tick(doc_name, r):
 
     def change(doc):
         lst, it = find_item(doc, str(d.get("list")), str(d.get("id")))
-        it["done"], it["by"], it["at"] = done, by, now()
+        it["done"], it["by"], it["at"], it["role"] = done, by, now(), r
         log(doc, by, r, ("Ticked: " if done else "Unticked: ") + it["text"])
 
     return mutate(doc_name, change)
@@ -323,7 +328,7 @@ def internal_item():
             return
         for lst in doc.get("lists", []):
             if lst["id"] == str(d.get("list")):
-                lst["items"].append({"id": new_id(), "text": words, "done": False, "by": by, "at": now()})
+                lst["items"].append({"id": new_id(), "text": words, "done": False, "by": by, "at": now(), "role": "team"})
                 log(doc, by, "team", "Added to " + lst["title"] + ": " + words)
                 return
         raise Refused("That list is gone. Reload the page.", 404)
@@ -358,11 +363,11 @@ def internal_row():
                 changed.append("status to " + d["status"])
                 row["status"] = d["status"]
             if changed:
-                row["by"], row["at"] = by, now()
+                row["by"], row["at"], row["role"] = by, now(), "team"
                 log(doc, by, "team", row["item"] + ": " + ", ".join(changed))
             return
         row = {"id": new_id(), "area": text(d, "area", 40), "item": text(d, "item", 300, required=True),
-               "owner": text(d, "owner", 40), "status": d.get("status") or STATUSES[0], "by": by, "at": now()}
+               "owner": text(d, "owner", 40), "status": d.get("status") or STATUSES[0], "by": by, "at": now(), "role": "team"}
         rows.append(row)
         log(doc, by, "team", "Added row: " + row["item"])
 

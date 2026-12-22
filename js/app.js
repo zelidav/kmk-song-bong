@@ -57,6 +57,7 @@
     var el = document.createElement(tag), k;
     for (k in props || {}) {
       if (k === 'text') el.textContent = props[k];
+      else if (k === 'style') el.style.cssText = props[k];
       else if (k === 'on') for (var ev in props.on) el.addEventListener(ev, props.on[ev]);
       else if (props[k] !== false && props[k] != null) el.setAttribute(k, props[k] === true ? '' : props[k]);
     }
@@ -68,7 +69,8 @@
     var d = new Date(at);
     return isNaN(d) ? '' : d.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   }
-  function stamp(by, at) { return by ? by + ' \u00b7 ' + when(at) : ''; }
+  var SIDE = { partner: 'partner key', team: 'team key' };
+  function stamp(by, at, role) { return by ? by + (SIDE[role] ? ' (' + SIDE[role] + ')' : '') + ' \u00b7 ' + when(at) : ''; }
   var toastTimer;
   function toast(msg) {
     var t = $('toast'); t.textContent = msg; t.classList.add('show');
@@ -129,7 +131,7 @@
         ? h('input', { class: 't', type: 'text', value: it.text, 'data-fid': 't-' + it.id, 'aria-label': 'Item text', maxlength: 300,
             on: { change: function () { this.dataset.dirty = ''; if (this.value.trim() && this.value.trim() !== it.text) send('/internal/item', { list: lst.id, id: it.id, text: this.value }); else { this.value = it.text; } } } })
         : h('span', { class: 't', text: it.text });
-      var meta = stamp(it.by, it.at);
+      var meta = stamp(it.by, it.at, it.role);
       return h('li', { class: it.done ? 'done' : null }, [
         h(editable ? 'div' : 'label', { class: 'chk' }, [box, words]),
         meta ? h('p', { class: 'meta', text: (it.done ? 'Ticked by ' : 'Changed by ') + meta }) : null
@@ -163,7 +165,7 @@
     return h('section', { class: 'panel wide' }, [
       h('div', { class: 'panel-h' }, [h('h2', { text: 'Recent changes' })]),
       h('ul', { class: 'log' }, log.slice(0, 15).map(function (l) {
-        return h('li', {}, [h('time', { datetime: l.at, text: when(l.at) }), h('b', { text: l.by }), l.what]);
+        return h('li', {}, [h('time', { datetime: l.at, text: when(l.at) }), h('b', { text: l.by + (SIDE[l.role] ? ' (' + SIDE[l.role] + ')' : '') }), l.what]);
       }))
     ]);
   }
@@ -198,7 +200,7 @@
         this.dataset.sure = '1'; this.textContent = 'Sure? Remove';
         var b = this; setTimeout(function () { b.dataset.sure = ''; b.textContent = 'Remove'; }, 4000);
       } } });
-      var meta = stamp(row.by, row.at);
+      var meta = stamp(row.by, row.at, row.role);
       return h('tr', {}, [
         h('td', { class: 'c-area', 'data-l': 'Area' }, [cell(row, 'area', 'Area', 40)]),
         h('td', { 'data-l': 'Item' }, [cell(row, 'item', 'Item', 300), meta ? h('div', { class: 'rowmeta', text: 'Changed by ' + meta }) : null]),
