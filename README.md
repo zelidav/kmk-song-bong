@@ -5,8 +5,8 @@ One site at **kmk.cannacrypted.com** (GitHub Pages, see `CNAME`), three surfaces
 | Path | Who | What |
 | --- | --- | --- |
 | `/` | Public | Test landing page: pitch, first drop, waitlist |
-| `/progress/` | Partner key or team key | Shared checklist. Anyone with a key ticks items; each tick records who and when |
-| `/internal/` | Team key only | Launch tracker, the agreement draft, and the switch that releases the draft to the partner view |
+| `/progress/` | People on the partner list | Shared checklist. Anyone with a key ticks items; each tick records who and when |
+| `/internal/` | People on the team list | Launch tracker, the agreement draft, and the switch that releases the draft to the partner view |
 
 Purpose: start testing demand and tracking before the glass, artwork and agreement are final.
 
@@ -28,6 +28,11 @@ GitHub Pages (this repo, public)           Cloud Run: kmk-song-bong (project jbd
                                             gs://jbd-glass-kmk-song-bong  (private)
                                               shared.json  internal.json  agreement.json  settings.json  leads.json
 ```
+
+Sign-in (Dec 22, 2026): no keys to type. Each gated page has one box for an email or phone number.
+The service checks it against two lists held in its env vars, never in this repo: `PARTNER_ALLOW` opens `/progress/`
+straight away; `TEAM_ALLOW` opens `/internal/` through a link emailed to that address. Every try is logged and shown on
+`/internal/`. The two vault keys still work as an `X-Key` header for scripts.
 
 CORS on the service allows `https://kmk.cannacrypted.com` only. Both keys are in the
 credential vault (`kmk-song-bong-partner`, `kmk-song-bong-team`) and set as Cloud Run env vars.

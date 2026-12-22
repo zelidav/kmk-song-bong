@@ -29,7 +29,9 @@ One route takes no key: POST /waitlist, the landing page's form. It only writes.
 The inquiry is saved to leads.json first, then emailed to LEAD_TO. The list is
 readable only with the team key, on /internal.
 """
+import base64
 import datetime
+import hashlib
 import hmac
 import json
 import os
@@ -174,10 +176,47 @@ def nothing(code):
     return make_response("", code)
 
 
+def _norm(contact):
+    c = " ".join(str(contact or "").split()).lower()
+    return c if "@" in c else "".join(ch for ch in c if ch.isdigit())[-10:]
+
+
+def _list(name):
+    return {_norm(x) for x in os.environ.get(name, "").split(",") if x.strip()}
+
+
+TEAM_ALLOW = _list("TEAM_ALLOW")                     # may open /internal (Jerome Baker side only)
+PARTNER_ALLOW = _list("PARTNER_ALLOW") | TEAM_ALLOW   # may open the partner checklist
+_PASS_SECRET = hmac.new(os.environ.get("TEAM_KEY", "").encode(), b"kmk-pass-v1", hashlib.sha256).digest()
+
+
+def make_pass(contact, scope, days=30):
+    body_ = base64.urlsafe_b64encode(json.dumps({"c": contact, "s": scope, "e": int(time.time()) + days * 86400}).encode()).decode().rstrip("=")
+    return body_ + "." + hmac.new(_PASS_SECRET, body_.encode(), hashlib.sha256).hexdigest()
+
+
+def read_pass(token):
+    """A pass is what the sign-in box hands out. Returns (contact, scope) or None. Checked against the lists on every request."""
+    try:
+        body_, sig = str(token or "").split(".")
+        if not hmac.compare_digest(sig, hmac.new(_PASS_SECRET, body_.encode(), hashlib.sha256).hexdigest()):
+            return None
+        d = json.loads(base64.urlsafe_b64decode(body_ + "=" * (-len(body_) % 4)))
+        if d["e"] < time.time():
+            return None
+        allowed = TEAM_ALLOW if d["s"] == "team" else PARTNER_ALLOW
+        return (d["c"], d["s"]) if _norm(d["c"]) in allowed else None
+    except Exception:
+        return None
+
+
 def gate(*allowed):
     r = role()
-    if r is None and "partner" in allowed and not request.headers.get("X-Key"):
-        r = "partner"       # the partner checklist is open to anyone with the link; visitors give an email or phone
+    if r is None and not request.headers.get("X-Key"):
+        p = read_pass(request.headers.get("X-Pass"))
+        if p:
+            r = p[1]
+            request.environ["kmk.contact"] = p[0]
     if r is None:
         return None, nothing(401)
     if r not in allowed:
@@ -198,6 +237,8 @@ def contact_ok(value):
 
 
 def who(d):
+    if request.environ.get("kmk.contact"):
+        return request.environ["kmk.contact"]          # signed in with a pass: the name is not taken from the request
     name = " ".join(str(d.get("by") or "").split())[:80]
     if not name:
         raise Refused("Add your email or phone number first.")
@@ -256,7 +297,7 @@ def headers(resp):
     if origin in ORIGINS:
         resp.headers["Access-Control-Allow-Origin"] = origin
         resp.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
-        resp.headers["Access-Control-Allow-Headers"] = "Content-Type, X-Key"
+        resp.headers["Access-Control-Allow-Headers"] = "Content-Type, X-Key, X-Pass"
         resp.headers["Access-Control-Max-Age"] = "86400"
     resp.headers["Vary"] = "Origin"
     resp.headers["Cache-Control"] = "no-store"
@@ -423,7 +464,7 @@ def waitlist():
 @app.route("/check")
 def check():
     r, no = gate("partner", "team")
-    return no or jsonify(ok=True, role=r)
+    return no or jsonify(ok=True, role=r, contact=request.environ.get("kmk.contact", ""))
 
 
 def shared_view(doc, r):
@@ -431,24 +472,51 @@ def shared_view(doc, r):
     return jsonify(ok=True, role=r, doc=doc, agreement_released=released(), mockups=(mocks or {}).get("items", []))
 
 
+def _email_link(to, token):
+    if not RESEND_API_KEY:
+        print("[enter] no RESEND_API_KEY; sign-in link not sent")
+        return
+    link = "https://kmk.cannacrypted.com/internal/#p=" + token
+    msg = {"from": LEAD_FROM, "to": [to], "subject": "Your Song Bong sign-in link",
+           "html": '<div style="font-family:Arial,Helvetica,sans-serif;max-width:520px"><p style="font-size:16px">Open the Song Bong internal tracker:</p>'
+                   '<p><a href="%s" style="display:inline-block;background:#DA2342;color:#fff;font-weight:bold;padding:12px 20px;text-decoration:none">Open the tracker</a></p>'
+                   '<p style="font-size:13px;color:#555">The link works for 30 days on any device you open it on. If you did not ask for it, ignore this email.</p></div>' % link}
+    req = urllib.request.Request("https://api.resend.com/emails", data=json.dumps(msg).encode(), method="POST",
+                                 headers={"Authorization": "Bearer " + RESEND_API_KEY, "Content-Type": "application/json", "User-Agent": "Mozilla/5.0 (kmk-song-bong)"})
+    try:
+        urllib.request.urlopen(req, timeout=15).close()
+    except Exception as err:
+        print("[enter] sign-in link not sent: %s" % err)
+
+
 @app.route("/enter", methods=["POST"])
 def enter():
-    """The partner checklist asks for an email or a phone number and logs it here. No key."""
+    """The sign-in box. An email or phone number on the list gets a pass; every try is logged.
+    The checklist pass is handed straight back. The internal pass is only ever emailed to the listed address."""
     d = body()
     contact = " ".join(str(d.get("contact") or "").split())[:80]
+    page = "internal" if d.get("page") == "internal" else "progress"
     if not contact_ok(contact):
         raise Refused("Enter an email address or a phone number.")
     if _too_many(_ip()):
         raise Refused("Give it a few minutes and try again.", 429)
+    key_ = _norm(contact)
+    listed = key_ in (TEAM_ALLOW if page == "internal" else PARTNER_ALLOW)
 
     def add(doc):
-        doc.setdefault("visits", []).insert(0, {"at": now(), "contact": contact, "page": text(d, "page", 40)})
+        doc.setdefault("visits", []).insert(0, {"at": now(), "contact": contact, "page": page, "listed": listed})
         del doc["visits"][5000:]
     try:
         mutate("visitors.json", add, create={"visits": []})
     except Refused:
-        print("[enter] a visit was not logged")
-    return jsonify(ok=True)
+        print("[enter] a sign-in try was not logged")
+    if page == "internal":
+        if listed and "@" in key_:
+            _email_link(key_, make_pass(key_, "team"))
+        return jsonify(ok=True, sent=True)            # same answer either way, so the list cannot be probed
+    if not listed:
+        raise Refused("That email or number is not on the list. Ask David to add you.", 403)
+    return jsonify(ok=True, token=make_pass(contact, "partner"))
 
 
 @app.route("/mockup/<name>")
@@ -482,8 +550,6 @@ def shared_tick():
     r, no = gate("partner", "team")
     if no:
         return no
-    if r == "partner" and not contact_ok(who(body())):
-        raise Refused("Enter an email address or a phone number first.")
     return shared_view(tick("shared.json", r), r)
 
 

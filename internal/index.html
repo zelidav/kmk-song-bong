@@ -28,9 +28,8 @@
 <section class="lock pad" id="lock">
   <form class="lform" id="lock-form" autocomplete="off">
     <h1>Team access</h1>
-    <p>Enter the team key. Your name goes next to anything you change.</p>
-    <div class="f"><label for="k-key">Access key</label><input id="k-key" name="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required></div>
-    <div class="f"><label for="k-name">Your name</label><input id="k-name" name="name" type="text" autocomplete="name" maxlength="40" required></div>
+    <p>Enter your email. If it is on the list, we email you a link that opens this page.</p>
+    <div class="f"><label for="k-name">Email</label><input id="k-name" name="contact" type="text" inputmode="email" autocomplete="email" maxlength="80" required></div>
     <p class="err" id="lock-err" role="alert"></p>
     <button class="btn btn-red" id="lock-btn" type="submit">Open</button>
   </form>
@@ -44,6 +43,6 @@
 
 <script src="../js/config.js"></script>
 <script src="../js/pv.js"></script>
-<script src="../js/app.js?v=7"></script>
+<script src="../js/app.js?v=8"></script>
 </body>
 </html>

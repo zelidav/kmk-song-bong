@@ -5,10 +5,11 @@
   var API = window.KMK_API;
   var PAGE = document.body.dataset.page;          // "progress" or "internal"
   var KEY = 'kmk-key', NAME = 'kmk-name';
-  var OPEN = PAGE === 'progress';                 // no key on the partner checklist
+  var PASS = 'kmk-pass-' + PAGE;                  // what the sign-in box hands out for this page
   var $ = function (id) { return document.getElementById(id); };
   var lock = $('lock'), app = $('app'), view = $('view'), whoBox = $('who');
-  var key = get(KEY), me = get(NAME);
+  var key = get(KEY), me = get(NAME), pass = get(PASS);
+  function auth() { return key ? { 'X-Key': key } : { 'X-Pass': pass }; }
   var data = null, agreement = null, tab = 'main', last = '', pending = false, timer = null;
 
   function get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
@@ -16,7 +17,7 @@
 
   /* ---- talking to the service ---- */
   function api(path, body) {
-    var opt = { method: body ? 'POST' : 'GET', headers: { 'X-Key': key }, cache: 'no-store' };
+    var opt = { method: body ? 'POST' : 'GET', headers: auth(), cache: 'no-store' };
     if (body) { body.by = me; opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
     return fetch(API + path, opt).then(function (r) {
       if (r.status === 401 || r.status === 403) { var e = new Error('denied'); e.denied = true; throw e; }
@@ -30,14 +31,14 @@
 
   function load(quiet) {
     return api(ROOT).then(function (j) { accept(j); live(true); }).catch(function (e) {
-      if (e.denied) return signOut("That key doesn't open this page.");
+      if (e.denied) return signOut(PAGE === 'internal' ? 'That sign-in has ended or is not on the list. Enter your email again.' : 'Enter your email or phone number to open this page.');
       live(false);
       if (!quiet) toast(e.message);
     });
   }
   function send(path, body) {
     return api(path, body).then(function (j) { accept(j); live(true); }).catch(function (e) {
-      if (e.denied) return signOut("That key doesn't open this page.");
+      if (e.denied) return signOut(PAGE === 'internal' ? 'That sign-in has ended or is not on the list. Enter your email again.' : 'Enter your email or phone number to open this page.');
       toast(e.message); render();
     });
   }
@@ -182,7 +183,7 @@
   var shots = {};
   function shot(file) {
     if (!shots[file]) {
-      shots[file] = fetch(API + '/mockup/' + encodeURIComponent(file), { headers: { 'X-Key': key }, cache: 'no-store' })
+      shots[file] = fetch(API + '/mockup/' + encodeURIComponent(file), { headers: auth(), cache: 'no-store' })
         .then(function (r) { if (!r.ok) throw new Error('no image'); return r.blob(); })
         .then(function (b) { return URL.createObjectURL(b); });
       shots[file].catch(function () { delete shots[file]; });
@@ -330,8 +331,8 @@
           on: { click: function () { send('/internal/release', { released: !on }); } } }),
         h('b', { text: on ? 'Released to the partner view' : 'Jerome Baker only' }),
         h('span', { text: on
-          ? 'Anyone with the partner key can read this draft on the checklist page.' + (s.release_by ? ' Released by ' + stamp(s.release_by, s.release_at) + '.' : '')
-          : 'The partner key cannot open this draft. Flip the switch to release it.' })
+          ? 'Everyone on the checklist list can read this draft on the checklist page.' + (s.release_by ? ' Released by ' + stamp(s.release_by, s.release_at) + '.' : '')
+          : 'People on the checklist list cannot open this draft. Flip the switch to release it.' })
       ]));
     }
     if (!agreement) { kids.push(h('p', { text: 'Loading the draft\u2026' })); return h('div', {}, kids); }
@@ -341,10 +342,12 @@
     return h('div', {}, kids);
   }
 
-  /* ---- signing in and out ---- */
-  function signOut(msg) {
-    key = ''; set(KEY, ''); data = null; agreement = null; last = ''; tab = 'main';
-    if (OPEN && msg !== undefined && msg === '' && data === null && arguments.length && signOut.byUser) { me = ''; set(NAME, ''); }
+  /* ---- signing in and out ----
+     No keys to type. The box takes an email or a phone number; the service checks it against its list.
+     The checklist opens straight away. The internal page opens from a link emailed to the listed address. */
+  function signOut(msg, forget) {
+    key = ''; set(KEY, ''); pass = ''; set(PASS, ''); data = null; agreement = null; last = ''; tab = 'main';
+    if (forget) { me = ''; set(NAME, ''); }
     view.textContent = ''; app.hidden = true; whoBox.hidden = true; lock.hidden = false;
     $('lock-err').textContent = msg || '';
     var b = $('lock-btn'); b.disabled = false; b.textContent = 'Open';
@@ -352,28 +355,30 @@
   }
   $('lock-form').addEventListener('submit', function (e) {
     e.preventDefault();
-    var kEl = $('k-key'), k = kEl ? kEl.value.trim() : key, n = $('k-name').value.trim();
-    var b = $('lock-btn');
-    function open() { b.disabled = true; b.textContent = 'Opening\u2026'; return load().then(function () { b.disabled = false; b.textContent = 'Open'; }); }
-    if (!OPEN) {
-      if (!k || !n) { $('lock-err').textContent = 'Enter the key and your name.'; return; }
-      key = k; me = n; set(KEY, k); set(NAME, n); kEl.value = '';
-      return open();
-    }
-    /* the partner checklist: no key, just an email or a phone number, logged by the service */
+    var n = $('k-name').value.trim(), b = $('lock-btn'), err = $('lock-err');
     var digits = n.replace(/\D/g, '').length;
     if (!(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(n) || (/^\+?[0-9(][0-9 ().-]+$/.test(n) && digits >= 7 && digits <= 15))) {
-      $('lock-err').textContent = 'Enter an email address or a phone number.'; return;
+      err.textContent = 'Enter an email address or a phone number.'; return;
     }
-    b.disabled = true;
+    b.disabled = true; b.textContent = 'Opening\u2026'; err.textContent = '';
     fetch(API + '/enter', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contact: n, page: PAGE }) })
-      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || !j.ok) throw new Error(j.error || 'That did not go through. Try again.'); }); })
-      .then(function () { me = n; set(NAME, n); return open(); })
-      .catch(function (err) { b.disabled = false; $('lock-err').textContent = err.message; });
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || !j.ok) throw new Error(j.error || 'That did not go through. Try again.'); return j; }); })
+      .then(function (j) {
+        if (j.token) { pass = j.token; set(PASS, pass); me = n; set(NAME, n); return load(); }
+        b.disabled = false; b.textContent = 'Open';
+        err.textContent = 'If that address is on the list, a sign-in link is on its way. Open it on this device.';
+      })
+      .catch(function (x) { b.disabled = false; b.textContent = 'Open'; err.textContent = x.message; });
   });
-  $('signout').addEventListener('click', function () { signOut.byUser = true; signOut(''); signOut.byUser = false; });
+  $('signout').addEventListener('click', function () { signOut('', true); });
 
-  if ((key || OPEN) && me) load(); else signOut('');
-  timer = setInterval(function () { if (key && data && !document.hidden) load(true); }, 8000);
-  document.addEventListener('visibilitychange', function () { if (key && data && !document.hidden) load(true); });
+  var m = /^#p=([A-Za-z0-9_.-]+)$/.exec(location.hash);
+  if (m) {                                          // arrived from the emailed link
+    pass = m[1]; key = ''; set(KEY, ''); set(PASS, pass);
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    api('/check').then(function (j) { me = j.contact || me || 'Team'; set(NAME, me); return load(); })
+      .catch(function () { signOut('That link has ended or is not on the list. Enter your email again.'); });
+  } else if ((key || pass) && me) load(); else signOut('');
+  timer = setInterval(function () { if ((key || pass) && data && !document.hidden) load(true); }, 8000);
+  document.addEventListener('visibilitychange', function () { if ((key || pass) && data && !document.hidden) load(true); });
 })();
