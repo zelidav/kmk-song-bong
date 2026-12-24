@@ -309,3 +309,10 @@ body.app{background:var(--gray)}
 .uses th{font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;background:var(--yellow)}
 .uses-wrap{overflow-x:auto}
 .h3{font-family:var(--display);font-weight:900;font-size:20px;margin:0 0 16px}
+
+/* team mockup page */
+.cols.four{grid-template-columns:repeat(4,1fr)}
+@media (max-width:1000px){.cols.four{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:560px){.cols.four{grid-template-columns:1fr}}
+.book .unbox figure:nth-child(n){rotate:0deg}
+.book .vault .num{color:var(--yellow)}
