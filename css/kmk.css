@@ -318,3 +318,92 @@ body.app{background:var(--gray)}
 .book .vault .num{color:var(--yellow)}
 .book .unbox{align-items:start}
 @media (min-width:861px){.book .unbox.three{grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}}
+
+
+/* ===== v15: the jeromebaker.com finish. Rules from that site's css/site.css, css/header.css and home page;
+   js/popfx.js turns the ink offset shadows into halftone dots and outlines text that sits on the collage. ===== */
+.marq{display:flex;width:max-content;animation:marq 28s linear infinite}
+.marq.rev{animation-direction:reverse}
+@keyframes marq{to{transform:translateX(-50%)}}
+.ticker{background:var(--yellow);color:var(--ink);overflow:hidden;border-bottom:3px solid var(--ink);font-family:var(--mono);font-weight:700;font-style:normal;font-size:13px;letter-spacing:.12em;padding:0;white-space:nowrap}
+.ticker>div:not(.marq){padding:8px 0}
+.ticker .marq{padding:8px 0}
+.ticker span{padding-right:40px}
+.bob{animation:bob 5s ease-in-out infinite}
+.bob2{animation:bob 6.5s ease-in-out infinite reverse}
+@keyframes bob{0%,100%{translate:0 0;rotate:0deg}50%{translate:0 -16px;rotate:2deg}}
+.spinr{animation:spin 48s linear infinite reverse}
+.torn{clip-path:polygon(0 3%,6% 0,13% 4%,21% 1%,30% 5%,41% 0,52% 4%,63% 1%,74% 5%,85% 0,93% 4%,100% 1%,100% 97%,92% 100%,83% 96%,71% 100%,60% 95%,48% 100%,37% 96%,25% 100%,14% 95%,5% 100%,0 96%)}
+.star{clip-path:polygon(50% 0,61% 22%,85% 10%,78% 36%,100% 50%,78% 64%,85% 90%,61% 78%,50% 100%,39% 78%,15% 90%,22% 64%,0 50%,22% 36%,15% 10%,39% 22%)}
+.boxbg{position:relative;isolation:isolate;overflow:hidden}
+.boxbg::before{content:"";position:absolute;inset:-260px;z-index:-1;background:url(../assets/box-tile.webp) 0 0/1360px auto repeat;animation:boxdrift 80s linear infinite alternate;will-change:transform}
+.strip{height:150px;margin:-30px -20px;position:relative;z-index:4;overflow:hidden}
+.strip::before{animation-duration:120s}
+.redband{background:var(--red);transform:rotate(-2deg);margin:-40px -20px 0;position:relative;z-index:5;overflow:hidden;border-top:4px solid var(--ink);border-bottom:4px solid var(--ink)}
+.redband .marq{padding:14px 0;font-family:var(--display);font-weight:900;font-size:clamp(28px,4vw,52px);color:var(--white);white-space:nowrap}
+.redband span{padding-right:48px}
+main{overflow:hidden;overflow:clip}
+
+/* header: cobalt, the logo tilted with an ink drop, torn paper under it */
+.topbar{background:var(--blue);color:var(--white);border-bottom:0;position:relative;z-index:60;padding-top:14px;padding-bottom:14px}
+.topbar .lockup{filter:drop-shadow(5px 6px 0 var(--ink));rotate:-2deg}
+.topbar .tag{background:var(--yellow);color:var(--ink);rotate:2deg;box-shadow:4px 4px 0 var(--ink)}
+.topbar a:focus-visible,.topbar button:focus-visible{outline-color:var(--yellow)}
+.hdr-tear{position:absolute;left:0;right:0;top:100%;height:40px;margin-top:-1px;background:no-repeat left top/3000px 40px;pointer-events:none;z-index:2}
+@media (max-width:760px){.hdr-tear{height:28px;background-size:2100px 28px}}
+
+/* hero: the collage shows through a multiply wash, yellow dots over it */
+.lhero{padding-top:clamp(64px,7vw,104px);padding-bottom:110px;border-bottom:0}
+.lhero::after{mix-blend-mode:multiply;opacity:.78}
+.lhero .wrap{position:relative}
+.lhero .wrap::before{content:"";position:absolute;inset:-300px -100vw;z-index:-1;pointer-events:none;background-image:radial-gradient(rgba(255,241,0,.22) 2px,transparent 2.5px);background-size:14px 14px}
+.lhero h1.ransom,.ransom{margin:0 0 36px;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;font-family:var(--display);font-weight:900;font-size:clamp(40px,min(6.4vw,9.6vh),100px);line-height:.92;letter-spacing:-.02em;text-transform:none;text-shadow:none;color:var(--ink)}
+.ransom span{padding:4px 16px;text-shadow:3px 3px 0 var(--teal),6px 6px 0 var(--red)}
+.ransom .r-y{background:var(--yellow);color:var(--ink);rotate:-3deg}
+.ransom .r-w{background:var(--white);color:var(--blue);rotate:2deg;font-style:italic}
+.ransom .r-k{background:var(--ink);color:var(--yellow);rotate:3deg}
+.ransom .r-p{background:var(--white);color:var(--ink);rotate:-4deg}
+.ransom .r-r{background:var(--red);color:var(--white);rotate:2deg;text-shadow:3px 3px 0 var(--teal),6px 6px 0 var(--ink)}
+.lhero .lede{background:var(--ink);box-shadow:6px 6px 0 var(--red);padding:16px 20px;max-width:48ch}
+.cta{gap:20px}
+.cta .btn:nth-child(1){box-shadow:6px 6px 0 var(--yellow)}
+.cta .btn:nth-child(2){box-shadow:6px 6px 0 var(--red)}
+.cta .btn:nth-child(3){box-shadow:6px 6px 0 var(--teal)}
+.cta .btn:hover{transform:none}
+.cta .btn:nth-child(1):hover{animation:cta-wobble .5s ease-in-out}
+.cta .btn:nth-child(2):hover{animation:cta-hop .45s cubic-bezier(.3,1.6,.5,1)}
+.cta .btn:nth-child(3):hover{animation:cta-jelly .6s cubic-bezier(.3,1.6,.5,1)}
+@keyframes cta-wobble{0%,100%{rotate:0deg}25%{rotate:-4deg}50%{rotate:3deg}75%{rotate:-2deg}}
+@keyframes cta-hop{0%,100%{translate:0 0}40%{translate:0 -9px}}
+@keyframes cta-jelly{0%,100%{scale:1 1}30%{scale:1.12 .88}55%{scale:.94 1.08}80%{scale:1.03 .97}}
+
+/* the sticker collage beside the headline */
+.collage{position:relative;height:620px;min-width:0}
+.collage .sticker{position:absolute;display:block;height:auto;border:6px solid var(--white);box-shadow:7px 9px 0 rgba(10,10,10,.65);background:var(--white)}
+.collage .sticker.round{border-radius:50%;aspect-ratio:1;object-fit:contain;padding:14px}
+.ransom .sm{font-size:.46em;white-space:nowrap;padding:8px 16px;text-shadow:2px 2px 0 var(--red)}
+.collage .mark{position:absolute;height:auto;filter:drop-shadow(10px 12px 0 var(--ink))}
+.collage .cut{position:absolute;height:auto;filter:drop-shadow(8px 10px 0 rgba(10,10,10,.6))}
+@media (max-width:860px){.collage{height:440px;margin-top:24px}}
+
+/* sections: big tilted heads, paper notes, tilted cards */
+.band{position:relative}
+.book .band h2,.band h2.big{font-size:clamp(56px,9vw,140px);line-height:.85;letter-spacing:-.03em;rotate:-2deg;transform-origin:0 100%;margin:0 0 32px;max-width:none;color:var(--blue);text-shadow:none}
+.book .band.vault h2,.band.vault h2.big,.band.ink h2.big,.book .band.ink h2{color:var(--yellow);text-shadow:5px 5px 0 var(--ink)}
+.book .sub{background:var(--white);color:var(--ink);border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink);padding:16px 20px;rotate:-1deg;max-width:64ch;font-weight:600;font-size:17px;line-height:1.45;margin:0 0 40px}
+.book .unbox figure:nth-child(n),.unbox figure{border-width:3px;box-shadow:10px 10px 0 var(--ink);transition:rotate .18s ease,scale .18s ease;position:relative}
+.book .unbox figure:nth-child(3n+1){rotate:-1.6deg}
+.book .unbox figure:nth-child(3n+2){rotate:1.2deg}
+.book .unbox figure:nth-child(3n){rotate:-.7deg}
+.unbox figure:hover{rotate:0deg!important;scale:1.03;z-index:3}
+.ground{border-width:3px;box-shadow:10px 10px 0 var(--ink);transition:rotate .18s ease,scale .18s ease}
+.ground:nth-child(3n+1){rotate:-1.2deg}.ground:nth-child(3n+2){rotate:.9deg}.ground:nth-child(3n){rotate:-.5deg}
+.ground:hover{rotate:0deg;scale:1.03;z-index:3}
+.ground figcaption{border-top-width:3px}
+.card-l{border-width:3px;box-shadow:10px 10px 0 var(--ink)}
+.cols .card-l:nth-child(odd){rotate:-1deg}.cols .card-l:nth-child(even){rotate:1deg}
+.burst{position:absolute;right:-26px;top:-44px;z-index:4;width:152px;height:152px;display:grid;place-items:center;align-content:center;gap:4px;text-align:center;background:var(--red);color:var(--white);font-family:var(--display);font-weight:900;font-size:22px;line-height:.95;rotate:12deg;filter:drop-shadow(4px 5px 0 rgba(10,10,10,.5))}
+.burst small{display:block;font-size:11px;letter-spacing:.04em}
+.burst.y{background:var(--yellow);color:var(--ink)}
+.site-foot{border-top:4px solid var(--red);position:relative;z-index:6}
+@media (max-width:860px){.book .unbox figure:nth-child(n),.ground:nth-child(n),.cols .card-l:nth-child(n){rotate:0deg}.burst{right:-8px;top:-28px;width:104px;height:104px;font-size:18px}.strip{height:96px}}
