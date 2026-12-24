@@ -446,3 +446,27 @@ main{overflow:hidden;overflow:clip}
 .scard-foot{margin:0;font-family:var(--mono);font-weight:700;font-size:12px;letter-spacing:.08em;display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:space-between}
 .scard-btn{margin-top:28px}
 @media (max-width:860px){.scard{rotate:-1.5deg;padding:16px}}
+
+
+/* v18: buy now, pay later. The Pay in 4 splash and badge rules from jeromebaker.com (css/press.css, css/glass.css) */
+.pay4{padding-top:72px;padding-bottom:clamp(110px,10vw,150px);background:var(--blue);color:var(--white);border-bottom:4px solid var(--ink);position:relative;overflow:hidden}
+.pay4 .wrap{display:grid;grid-template-columns:1.1fr .9fr;gap:clamp(32px,5vw,72px);align-items:center}
+.pay4-k{display:inline-block;background:var(--yellow);color:var(--ink);font-family:var(--mono);font-weight:700;font-size:13px;letter-spacing:.18em;text-transform:uppercase;padding:8px 14px;rotate:-2deg}
+.pay4 h2{margin:18px 0 0;font-family:var(--display);font-weight:900;font-style:italic;font-size:clamp(56px,10vw,144px);line-height:.86;letter-spacing:-.03em;text-transform:uppercase;color:var(--white);max-width:none;rotate:0deg;text-shadow:none}
+.pay4 h2 .four{display:inline-block;color:var(--yellow);font-size:1.25em;rotate:-6deg}
+.pay4-sub{margin:20px 0 0;font-family:var(--display);font-weight:900;font-size:clamp(22px,2.6vw,32px);line-height:1.05;color:var(--yellow)}
+.pay4-copy{margin:16px 0 0;max-width:46ch;font-size:17px;line-height:1.5}
+.pay4 .cta{margin-top:24px}
+.pay4-fine{margin:16px 0 0;font-size:13px;opacity:.85}
+.pay4-tix{list-style:none;margin:0;padding:0;display:grid;gap:16px;justify-items:center}
+.pay4-tix li{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:4px 16px;width:min(100%,400px);background:var(--yellow);color:var(--ink);border:4px solid var(--ink);padding:16px 24px;rotate:var(--r);box-shadow:10px 10px 0 rgba(10,10,10,.55)}
+.pay4-tix span{font-family:var(--mono);font-weight:700;font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+.pay4-tix b{grid-row:span 2;font-family:var(--display);font-weight:900;font-size:clamp(28px,3vw,40px);color:var(--red)}
+.pay4-tix i{font-style:normal;font-family:var(--display);font-weight:900;font-size:clamp(22px,2.4vw,30px);color:var(--blue)}
+@media (max-width:760px){.pay4 .wrap{grid-template-columns:1fr}.pay4-tix li{width:92%}}
+.bnpl{position:absolute;left:12px;top:12px;z-index:2;background:var(--blue);color:var(--yellow);font-family:var(--body);font-weight:800;font-size:12px;letter-spacing:.03em;padding:6px 10px;border:2px solid var(--ink);rotate:-2deg}
+.buy,.piece .shot-top,.tile span.pic,.unbox figure{position:relative}
+.t-bnpl{display:block;margin-top:4px;font:700 14px var(--body);letter-spacing:0;color:var(--blue)}
+.bnpl-line{margin:0;padding:10px 12px;border:3px solid var(--ink);background:var(--yellow);font-size:14px;line-height:1.4;color:var(--ink)}
+.buy .bnpl{left:32px;top:32px}
+.unbox figure .bnpl{left:18px;top:18px}
