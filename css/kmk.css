@@ -470,3 +470,40 @@ main{overflow:hidden;overflow:clip}
 .bnpl-line{margin:0;padding:10px 12px;border:3px solid var(--ink);background:var(--yellow);font-size:14px;line-height:1.4;color:var(--ink)}
 .buy .bnpl{left:32px;top:32px}
 .unbox figure .bnpl{left:18px;top:18px}
+
+/* ===== v19: the real album as a holo record, the art card, the crew in the merch ===== */
+.rec-stage{position:relative;width:100%;max-width:480px;margin:0 auto}
+.record{position:relative;width:100%;max-width:none;aspect-ratio:1;margin:0;border:0;border-radius:0;background:none;box-shadow:none;animation:none}
+.record::before,.record::after{content:none}
+.record>img{display:block;width:100%;height:100%;animation:spin 18s linear infinite;filter:drop-shadow(8px 10px 0 rgba(10,10,10,.6))}
+.record.holo-live>img{visibility:hidden}
+.holo-stage{position:absolute;inset:-14%;z-index:3;opacity:0;transition:opacity .5s ease;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.holo-stage.on{opacity:1}
+.holo-stage canvas{display:block;width:100%!important;height:100%!important;cursor:grab}
+.holo-stage canvas:active{cursor:grabbing}
+.holo-hint{position:absolute;z-index:6;left:50%;top:-34px;translate:-50% 0;margin:0;padding:6px 12px;background:var(--ink);color:var(--yellow);font:800 13px/1.2 var(--body);white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .4s}
+.holo-stage.on+.holo-hint{opacity:1}
+.rec-crew{position:absolute;z-index:5;height:auto;pointer-events:none;filter:drop-shadow(4px 5px 0 rgba(10,10,10,.5))}
+.rec-crew.a{width:25%;left:-9%;bottom:-11%;rotate:-7deg}
+.rec-crew.b{width:38%;right:-13%;bottom:-13%;rotate:6deg}
+@media (max-width:860px){.rec-stage{max-width:300px}.record{max-width:none}.rec-crew.a{left:-4%}.rec-crew.b{right:-6%}}
+@media (prefers-reduced-motion:reduce){.record>img{animation:none}}
+.scard{max-width:380px;padding:0;gap:0;background:#EDE2C6}
+.scard .scard-art{display:block;width:100%;height:auto;border-bottom:3px solid var(--ink)}
+.scard-row{display:grid;grid-template-columns:92px minmax(0,1fr);gap:14px;align-items:center;padding:14px 16px 8px}
+.scard .scard-mark{width:100%;height:auto}
+.scard-panel{min-height:84px}
+.scard-code{padding:10px 8px}
+.scard-code b{font-size:clamp(17px,2.4vw,22px);letter-spacing:.06em}
+.scard-foot{padding:0 16px 12px;font-size:11px}
+@media (max-width:860px){.scard{padding:0}}
+.card-shot{display:block;width:min(100%,420px);height:auto;margin:8px 0 24px;border:4px solid var(--ink);background:var(--white);box-shadow:8px 8px 0 var(--ink);rotate:1.5deg}
+.merch{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px 24px;align-items:end}
+.merch li{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.merch img{width:100%;max-width:240px;height:260px;object-fit:contain;filter:drop-shadow(5px 6px 0 rgba(10,10,10,.45));transition:rotate .2s,scale .2s}
+.merch li:nth-child(odd) img{rotate:-3deg}.merch li:nth-child(even) img{rotate:3deg}
+.merch li:hover img{rotate:0deg;scale:1.05}
+.merch b{font-family:var(--mono);font-weight:700;font-size:12px;letter-spacing:.12em;text-transform:uppercase;background:var(--ink);color:var(--yellow);padding:6px 10px}
+#merch .sub{max-width:60ch;margin:0 0 40px;font-weight:600}
+@media (max-width:860px){.merch{grid-template-columns:repeat(2,minmax(0,1fr))}.merch img{height:200px}}
+@media (prefers-reduced-motion:reduce){.merch img{transition:none}}
