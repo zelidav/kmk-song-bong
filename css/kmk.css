@@ -316,3 +316,5 @@ body.app{background:var(--gray)}
 @media (max-width:560px){.cols.four{grid-template-columns:1fr}}
 .book .unbox figure:nth-child(n){rotate:0deg}
 .book .vault .num{color:var(--yellow)}
+.book .unbox{align-items:start}
+@media (min-width:861px){.book .unbox.three{grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}}
