@@ -12,13 +12,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800;900&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../css/kmk.css?v=15">
+<link rel="stylesheet" href="../css/kmk.css?v=17">
 </head>
 <body class="book">
 
 <div class="ticker" aria-hidden="true"><div class="marq"><span>CALIFORNIA BURNING ✱ SONG BONG ✱ JEROME BAKER × KOTTONMOUTH KINGS ✱ HAND MADE ✱ ONE RUN, THEN IT CYCLES OUT ✱ SCAN IT AND THE SONG PLAYS ✱ </span><span>CALIFORNIA BURNING ✱ SONG BONG ✱ JEROME BAKER × KOTTONMOUTH KINGS ✱ HAND MADE ✱ ONE RUN, THEN IT CYCLES OUT ✱ SCAN IT AND THE SONG PLAYS ✱ </span></div></div>
 <header class="topbar pad on-light">
   <a href="../"><img class="lockup" src="../assets/brand/lockup-horizontal-crown-white.svg" alt="Jerome Baker × Kottonmouth Kings" width="921" height="285"></a>
+  <nav aria-label="Song Bong pages"><ul><li><a href="../mockup/#clearboy">The glass</a></li><li><a href="../mockup/#card">Scratch card</a></li><li><a href="../mama-cobra/">Shop</a></li><li><a href="../s/cb/">Scan page</a></li><li><a href="../brand/">Brand book</a></li><li><a href="../progress/">Checklist</a></li><li><a href="../internal/">Team</a></li></ul></nav>
   <span class="tag">Team mockup</span>
 </header>
 
@@ -91,7 +92,31 @@
 
 <div class="strip torn boxbg" aria-hidden="true" style="rotate:1deg"></div>
 
-<section class="band pad vault" id="pages">
+<section class="band pad vault" id="card">
+  <div class="wrap">
+    <h2>Scratch card</h2>
+    <p class="sub"><strong>One in every box.</strong> The buyer scratches the panel and types the code on the scan page to open the vault. Each code works once. Card size and paper are still to be set.</p>
+    <div class="card-grid">
+      <div>
+        <div class="scard" data-scratch>
+          <img class="scard-mark" src="../assets/brand/lockup-horizontal-crown-ink.svg" alt="Jerome Baker × Kottonmouth Kings" width="921" height="285">
+          <p class="scard-h">Scratch it. The vault opens.</p>
+          <div class="scard-panel">
+            <div class="scard-code"><b>CB-0147-KQ7M</b><span>kmk.cannacrypted.com/cb · sample code</span></div>
+            <canvas aria-hidden="true"></canvas>
+          </div>
+          <p class="scard-foot"><span>California Burning</span><span>One code, used once</span><span>No. 0147 of 300</span></p>
+        </div>
+        <button type="button" class="btn btn-yellow btn-sm scard-btn">Show the code</button>
+      </div>
+      <div></div>
+    </div>
+  </div>
+</section>
+
+<div class="strip torn boxbg" aria-hidden="true" style="rotate:-1deg"></div>
+
+<section class="band pad" id="pages" style="background:var(--yellow)">
   <div class="wrap">
     <h2>Where it lives online</h2>
     <p class="sub">Every page now carries the collab lockup in its header. These are the test pages; none are linked from search.</p>
@@ -104,9 +129,9 @@
   </div>
 </section>
 
-<div class="strip torn boxbg" aria-hidden="true" style="rotate:-1deg"></div>
+<div class="strip torn boxbg" aria-hidden="true" style="rotate:1deg"></div>
 
-<section class="band pad" id="open" style="background:var(--yellow)">
+<section class="band pad vault" id="open">
   <div class="wrap">
     <h2>Still open</h2>
     <div class="cols">
@@ -126,5 +151,6 @@
 <script src="../js/pv.js"></script>
 <script src="../js/tear.js?v=1" defer></script>
 <script src="../js/popfx.js?v=1" defer></script>
+<script src="../js/scratch.js?v=1" defer></script>
 </body>
 </html>

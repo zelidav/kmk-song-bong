@@ -407,3 +407,42 @@ main{overflow:hidden;overflow:clip}
 .burst.y{background:var(--yellow);color:var(--ink)}
 .site-foot{border-top:4px solid var(--red);position:relative;z-index:6}
 @media (max-width:860px){.book .unbox figure:nth-child(n),.ground:nth-child(n),.cols .card-l:nth-child(n){rotate:0deg}.burst{right:-8px;top:-28px;width:104px;height:104px;font-size:18px}.strip{height:96px}}
+
+
+/* v16: menu, the hub on the main page, the scratch-off card */
+.topbar nav{margin-left:auto}
+.topbar nav ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:0 20px;align-items:center}
+.topbar nav a{color:var(--white);font-weight:700;font-size:14px;text-decoration:none;padding:12px 2px;display:inline-block}
+.topbar nav a:hover,.topbar nav a[aria-current]{color:var(--yellow)}
+.topbar nav + .tag{margin-left:8px}
+@media (max-width:980px){.topbar{flex-wrap:wrap}.topbar nav{order:3;width:100%;margin:0}.topbar nav ul{gap:0 16px}.topbar nav a{padding:8px 2px}.topbar .tag{margin-left:auto}}
+.hub{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px 24px;list-style:none;margin:0;padding:0}
+.tile{display:flex;flex-direction:column;height:100%;background:var(--white);color:var(--ink);border:3px solid var(--ink);box-shadow:10px 10px 0 var(--ink);text-decoration:none;transition:rotate .18s ease,scale .18s ease}
+.hub li:nth-child(3n+1) .tile{rotate:-1.4deg}.hub li:nth-child(3n+2) .tile{rotate:1deg}.hub li:nth-child(3n) .tile{rotate:-.6deg}
+.hub .tile:hover,.hub .tile:focus-visible{rotate:0deg;scale:1.04;z-index:3;position:relative}
+.tile span.pic{display:grid;place-items:center;position:relative;padding:0;aspect-ratio:4/3;overflow:hidden;border-bottom:3px solid var(--ink);background:var(--blue)}
+.tile .pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tile span.pic.fit{background:#FAECD5}.tile .pic.fit img{inset:14px;width:calc(100% - 28px);height:calc(100% - 28px);object-fit:contain}
+.tile span.pic.txt{background:var(--red);color:var(--white);font-family:var(--display);font-weight:900;font-size:clamp(26px,3vw,40px);line-height:.92;padding:16px;text-align:center}
+.tile span.pic.txt.y{background:var(--yellow);color:var(--ink)}.tile span.pic.txt.k{background:var(--ink);color:var(--yellow)}
+.tile b{display:block;padding:12px 16px 0;font-family:var(--display);font-weight:900;font-size:20px;line-height:1.1}
+.tile span{display:block;padding:4px 16px 16px;font-size:14px;line-height:1.4}
+@media (max-width:1000px){.hub{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:480px){.hub{gap:20px 12px}.tile b{font-size:16px;padding:8px 12px 0}.tile span{padding:4px 12px 12px;font-size:13px}.hub li:nth-child(n) .tile{rotate:0deg}}
+.piece .shot-top{display:block;margin:-24px -24px 20px;border-bottom:3px solid var(--ink);aspect-ratio:4/3;overflow:hidden;background:var(--ink)}
+.piece .shot-top img{width:100%;height:100%;object-fit:cover}
+.piece .more{display:inline-block;margin-top:12px;font-weight:800}
+.card-grid{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:56px;align-items:center}
+@media (max-width:860px){.card-grid{grid-template-columns:1fr;gap:32px}}
+.scard{position:relative;max-width:560px;background:#FAECD5;color:var(--ink);border:3px solid var(--ink);box-shadow:12px 12px 0 var(--ink);padding:24px 28px;rotate:-3deg;display:flex;flex-direction:column;gap:14px}
+.scard .scard-mark{width:min(78%,360px);height:auto}
+.scard-h{margin:0;font-family:var(--display);font-weight:900;font-size:clamp(22px,3vw,32px);line-height:1}
+.scard-panel{position:relative;border:3px solid var(--ink);background:var(--white);min-height:112px;display:grid;place-items:center;overflow:hidden}
+.scard-code{text-align:center;padding:16px 12px}
+.scard-code b{display:block;font-family:var(--mono);font-weight:700;font-size:clamp(22px,4.2vw,36px);letter-spacing:.08em;color:var(--blue)}
+.scard-code span{display:block;margin-top:6px;font-family:var(--mono);font-weight:700;font-size:12px;letter-spacing:.06em}
+.scard canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;transition:opacity .5s ease}
+.scard.open canvas{pointer-events:none}
+.scard-foot{margin:0;font-family:var(--mono);font-weight:700;font-size:12px;letter-spacing:.08em;display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:space-between}
+.scard-btn{margin-top:28px}
+@media (max-width:860px){.scard{rotate:-1.5deg;padding:16px}}
